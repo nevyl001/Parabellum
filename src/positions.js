@@ -1,4 +1,6 @@
-export const positionsScript=String.raw`
+import {rowMotion} from './motion.js';
+
+export const positionsScript=rowMotion+String.raw`
 const challenge=document.querySelector('#standing-challenge');
 const standings=document.querySelector('#standing-tables');
 const status=document.querySelector('#standing-status');
@@ -20,6 +22,7 @@ function portrait(row){
   img.loading='lazy';
   img.decoding='async';
   img.addEventListener('error',()=>img.remove());
+  img.addEventListener('load',()=>img.classList.add('is-loaded'));
   img.src='/api/positions?photo='+encodeURIComponent(row.id)+'&slot='+slot;
   photos.append(img);
  }
@@ -40,6 +43,7 @@ function section(rows,category){
  section.append(heading,table);
  for(const row of rows){
   const tr=table.tBodies[0].insertRow();
+  tr.dataset.entry=row.id;
   const place=document.createElement('span');
   place.className='standing-place'+(row.place===1?' standing-leader':'');
   place.textContent=typeof row.place==='number'?'#'+row.place:'—';
@@ -66,10 +70,12 @@ async function refresh(){
   if(current.signal.aborted) return;
   const snapshot=challenge.value+JSON.stringify(rows);
   if(snapshot!==lastView){
+   const previous=rowPositions(standings);
    lastView=snapshot;
    standings.replaceChildren(...(challenge.value==='bike'?
    ['Masculina','Femenina'].map(category=>section(rows.filter(row=>row.category===category),category)):
    [section(rows,challenge.selectedOptions[0].textContent)]));
+   animateRows(standings,previous);
   }
   status.textContent='';
  }catch(error){

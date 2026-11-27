@@ -1,6 +1,7 @@
+import {rowMotion} from './motion.js';
 import {score,ranked,progress} from './ranking.js';
 
-export const adminScript=String.raw`
+export const adminScript=rowMotion+String.raw`
 const labels={winter:'Winter Challenge',team:'24/12 Challenge',bike:'Bike of Hell'};
 const filter=document.querySelector('#filter');
 const listStatus=document.querySelector('#list-status');
@@ -23,12 +24,14 @@ function rowValues({row,place}){
  return [String(place),labels[row.challenge],row.captain,row.category||'',progress(row),row.id,row.contact,row.email||'',members];
 }
 function render(){
+ const previous=rowPositions(table);
  const filtered=ranked(entries,filter.value);
  table.hidden=!filtered.length;
  csv.hidden=!filtered.length;
  listStatus.textContent=filtered.length?filtered.length+' inscripciones':'Todavía no hay inscripciones para esta selección.';
  table.tBodies[0].replaceChildren(...filtered.map(entry=>{
   const tr=document.createElement('tr');
+  tr.dataset.entry=entry.row.id;
   rowValues(entry).forEach(value=>tr.insertCell().textContent=value);
   const button=document.createElement('button');
   button.type='button';
@@ -38,6 +41,7 @@ function render(){
   tr.insertCell().append(button);
   return tr;
  }));
+ animateRows(table,previous);
 }
 function headers(){
  return {Authorization:'Bearer '+credential};
