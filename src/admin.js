@@ -2,7 +2,7 @@ import {rowMotion} from './motion.js';
 import {score,ranked,progress} from './ranking.js';
 
 export const adminScript=rowMotion+String.raw`
-const labels={winter:'Winter Challenge',team:'24/12 Challenge',bike:'Bike of Hell'};
+const labels={winter:'Winter Challenge',run:'24/12 · Carrera individual',team:'24/12 · Burpees en tercia',bike:'Bike of Hell'};
 const filter=document.querySelector('#filter');
 const listStatus=document.querySelector('#list-status');
 const resultStatus=document.querySelector('#result-status');
@@ -33,7 +33,8 @@ function rowValues({row,place}){
 function hasResult(row){
  if(row.challenge==='winter') return row.visits.length>0;
  if(row.challenge==='bike') return row.calories!==null;
- return row.burpees!==null||row.runners>0;
+ if(row.challenge==='run') return row.runners===1;
+ return row.burpees!==null;
 }
 function render(){
  const previous=rowPositions(table);
@@ -126,10 +127,12 @@ function openResult(row){
  }else if(row.challenge==='bike'){
   fields.innerHTML='<label>Calorías en 60 segundos<input name="calories" type="number" min="0" max="2147483647" step="1"></label>';
   resultForm.elements.calories.value=row.calories??'';
- }else{
-  fields.innerHTML='<label>Burpees completados en una hora<input name="burpees" type="number" min="0" max="1200" step="1"></label><label>Integrantes que validaron los 12 km a 7:00 min/km o mejor<select name="runners"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>';
-  resultForm.elements.burpees.value=row.burpees??'';
+ }else if(row.challenge==='run'){
+  fields.innerHTML='<label>Validación de los 12 km a 7:00 min/km o mejor<select name="runners"><option value="0">Pendiente</option><option value="1">Carrera validada</option></select></label>';
   resultForm.elements.runners.value=row.runners;
+ }else{
+  fields.innerHTML='<label>Burpees completados en una hora<input name="burpees" type="number" min="0" max="1200" step="1"></label>';
+  resultForm.elements.burpees.value=row.burpees??'';
  }
  editor.querySelector('[role=status]').textContent='';
  editor.showModal();
@@ -173,7 +176,8 @@ async function saveResult(clear){
  const result={id,challenge,revision};
  if(challenge==='winter') result.visits=clear?[]:formData.getAll('visits');
  if(challenge==='bike') result.calories=clear?null:number('calories');
- if(challenge==='team') Object.assign(result,{burpees:clear?null:number('burpees'),runners:clear?0:number('runners')});
+ if(challenge==='run') result.runners=clear?0:number('runners');
+ if(challenge==='team') Object.assign(result,{burpees:clear?null:number('burpees'),runners:clear?0:editing.runners});
  saving=true;
  for(const action of [button,clearButton,confirmButton,cancel]) action.disabled=true;
  status.textContent=clear?'Borrando resultado…':'Guardando…';

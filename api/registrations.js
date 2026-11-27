@@ -21,7 +21,7 @@ async function register(request) {
  const three=challenge==='team'?field('member_three'):null;
  const category=challenge==='bike'?field('category'):null;
  const validName=name=>name.length>=2&&name.length<=100;
- if (!['winter','team','bike'].includes(challenge)||!validName(captain)||!/^\+?[0-9(). -]+$/.test(rawContact)||!/^\d{10,15}$/.test(contact)) return json({error:'Revisa el reto, el nombre completo y el teléfono (10 a 15 dígitos).'},400);
+ if (!['winter','run','team','bike'].includes(challenge)||!validName(captain)||!/^\+?[0-9(). -]+$/.test(rawContact)||!/^\d{10,15}$/.test(contact)) return json({error:'Revisa el reto, el nombre completo y el teléfono (10 a 15 dígitos).'},400);
  if (challenge==='team'&&(![team,two,three].every(validName)||new Set([captain,two,three].map(x=>x.toLocaleLowerCase('es-MX'))).size!==3||field('deposit')!=='on')) return json({error:'Escribe el nombre de la tercia, tres integrantes distintos y confirma el depósito.'},400);
  if (challenge==='bike'&&!['Masculina','Femenina'].includes(category)) return json({error:'Selecciona una categoría.'},400);
  if(email.length>254||!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email)) return json({error:'Escribe un correo electrónico válido.'},400);
@@ -60,6 +60,9 @@ async function saveResult(request) {
    break;
   case 'bike':
    if(calories===null||within(calories,2147483647)) result={calories};
+   break;
+  case 'run':
+   if(within(runners,1)) result={runners};
    break;
   case 'team':
    if((burpees===null||within(burpees,1200))&&within(runners,3)) result={burpees,runners};

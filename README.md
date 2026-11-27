@@ -30,7 +30,7 @@ Este proyecto empieza con una base de datos nueva. Los registros que pudieras ha
 
 ## Captura y clasificación
 
-En `/admin`, abre la lista y usa **Capturar** para cada folio. Winter ordena por visitas únicas entre el 7 y el 24 de diciembre y marca la meta a partir de 11. Bike ordena por calorías en 60 segundos y calcula lugares por categoría. 24/12 ordena por burpees en una hora y marca el reto completado cuando la tercia llega a 1,200 y los tres integrantes validaron su carrera. Los resultados iguales comparten lugar. Al guardar, la tabla se reordena en pantalla.
+En `/admin`, abre la lista y usa **Capturar** para cada folio. Winter ordena por visitas únicas entre el 7 y el 24 de diciembre y marca la meta a partir de 11. Bike ordena por calorías en 60 segundos y calcula lugares por categoría. 24/12 ordena a las tercias por burpees en una hora y marca su meta al llegar a 1,200. Las carreras individuales de 12 km se validan por separado. Los resultados iguales comparten lugar. Al guardar, la tabla se reordena en pantalla.
 
 Si ya habías instalado el esquema inicial, ejecuta solamente `supabase/002_resultados.sql`. La migración conserva las inscripciones. Si agregas o cambias variables de entorno en Vercel, vuelve a desplegar en Producción.
 
@@ -45,3 +45,7 @@ Ejecuta `supabase/003_contacto_fotos.sql` antes de desplegar el código. Los reg
 ## Privacidad
 
 La clasificación pública muestra el primer nombre y la inicial del último apellido del atleta, o el nombre de la tercia, junto con las fotos del reto, categoría, lugar y resultado. Los nombres completos, folios, teléfonos y correos se consultan con una sesión de coach. La clave del coach y la clave secreta de Supabase deben configurarse exclusivamente en Vercel.
+
+## 24/12 Challenge
+
+Si la tabla ya existe, ejecuta `supabase/004_carrera_individual.sql` antes de desplegar. Habilita las inscripciones individuales de 12 km y conserva los registros de tercias. El coach valida la carrera sin ordenar por tiempo y captura los burpees de las tercias en una clasificación separada.

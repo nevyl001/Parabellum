@@ -72,9 +72,10 @@ function section(rows,category){
   const card=element('li','standing-card'+(row.place===1?' standing-card-leader':''));
   card.dataset.entry=row.id;
   const content=element('div','standing-card-content');
-  const header=element('div','standing-card-head');
+  const header=element('div','standing-card-head'+(challenge.value==='run'?' standing-unranked':''));
   const place=element('span','standing-place'+(row.place===1?' standing-leader':''),typeof row.place==='number'?'#'+row.place:'—');
   place.setAttribute('aria-label',typeof row.place==='number'?'Lugar '+row.place:'Sin posición');
+  if(challenge.value==='run') place.setAttribute('aria-hidden','true');
   header.append(place,element('h3','standing-alias',row.name));
   if(!winter) header.append(element('strong','standing-result',row.result));
   content.append(header);

@@ -199,3 +199,5 @@ input:focus,select:focus{border-color:var(--accent);transition:border-color .22s
  .standing-alias{font-size:.86rem}
  .standing-history-title{font-size:.76rem;gap:5px}
 }
+
+.challenge-actions{display:flex;flex-wrap:wrap;gap:7px}.challenge-actions button{font-size:.84rem}.standing-unranked{grid-template-columns:minmax(0,1fr)}.standing-unranked .standing-place{display:none}.standing-unranked .standing-result{grid-column:1}

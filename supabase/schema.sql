@@ -1,6 +1,6 @@
 CREATE TABLE public.parabellum_registrations (
   id TEXT PRIMARY KEY,
-  challenge TEXT NOT NULL CHECK (challenge IN ('winter', 'team', 'bike')),
+  challenge TEXT NOT NULL CHECK (challenge IN ('winter', 'run', 'team', 'bike')),
   captain TEXT NOT NULL,
   contact TEXT NOT NULL,
   team TEXT,

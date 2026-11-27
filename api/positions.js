@@ -50,7 +50,7 @@ export default {
    catch(error){databaseIssue(error);return new Response(null,{status:500,headers:{'Cache-Control':'no-store'}});}
   }
   const challenge=params.get('challenge');
-  if(!['winter','team','bike'].includes(challenge)) return json({error:'Selecciona un reto.'},400);
+  if(!['winter','run','team','bike'].includes(challenge)) return json({error:'Selecciona un reto.'},400);
   try{
    const imagesKey=key?photoKey(key):null;
    const rows=await listRegistrations('id,challenge,captain,team,category,visits,calories,burpees,runners',{challenge:'eq.'+challenge});
