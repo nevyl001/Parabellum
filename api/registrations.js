@@ -1,6 +1,6 @@
 import {createHash, timingSafeEqual} from 'node:crypto';
 
-import {database,listRegistrations} from '../src/database.js';
+import {database,listRegistrations,databaseIssue} from '../src/database.js';
 
 function adminAuthorized(request) {
  const secret=process.env.ADMIN_PASSWORD;
@@ -98,8 +98,8 @@ export default {
    }
    return json({error:'Método no permitido.'},405);
   }catch(error){
-   console.error(error.message);
-   return json({error:'Ocurrió un error al consultar o guardar la inscripción.'},500);
+   const code=databaseIssue(error);
+   return json({code,error:'Ocurrió un error al consultar o guardar la inscripción.'},500);
   }
  }
 };

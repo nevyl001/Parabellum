@@ -1,4 +1,4 @@
-import {listRegistrations} from '../src/database.js';
+import {listRegistrations,databaseIssue} from '../src/database.js';
 import {ranked,progress} from '../src/ranking.js';
 
 function displayName(row){
@@ -19,8 +19,8 @@ export default {
     name:displayName(row),place,category:row.category,result:progress(row)
    })));
   }catch(error){
-   console.error(error.message);
-   return json({error:'No se pudieron cargar las posiciones.'},500);
+   const code=databaseIssue(error);
+   return json({code,error:'No se pudieron cargar las posiciones.'},500);
   }
  }
 };

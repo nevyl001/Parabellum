@@ -46,7 +46,7 @@ async function load(){
  try{
   const response=await fetch('/api/registrations',{headers:headers()});
   if(response.status===401) throw Error('Verifica la clave de administración.');
-  if(!response.ok) throw Error('No se pudo cargar la lista. Revisa la configuración de Supabase y la migración de resultados.');
+  if(!response.ok){const data=await response.json();throw Error('No se pudo cargar la lista.'+(data.code?' Referencia: '+data.code:''));}
   entries=await response.json();
   toolbar.hidden=false;
   render();
@@ -132,8 +132,7 @@ resultForm.addEventListener('submit',async event=>{
 });
 editor.querySelector('[data-cancel]').addEventListener('click',()=>editor.close());
 filter.addEventListener('change',render);
-unlock.addEventListener('click',load);
-password.addEventListener('keydown',event=>{if(event.key==='Enter') load();});
+document.querySelector('#coach-login').addEventListener('submit',event=>{event.preventDefault();load();});
 csv.addEventListener('click',()=>{
  const lines=[['Lugar','Reto','Atleta o capitán','Categoría','Resultado','Folio','Teléfono','Correo','Tercia e integrantes'],...ranked(entries,filter.value).map(rowValues)];
  const quote=value=>'"'+(/^[=+@-]/.test(value)?"'":"")+value.replaceAll('"','""')+'"';
