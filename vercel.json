@@ -2,5 +2,18 @@
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{"source":"/admin","destination":"/admin.html"}]
+  "rewrites": [
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/coach",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/posiciones",
+      "destination": "/posiciones.html"
+    }
+  ]
 }

@@ -4,7 +4,7 @@ Formulario público de inscripción. El panel privado en `/admin` permite consul
 
 ## 1. Prepara Supabase
 
-Crea un proyecto en Supabase. En **SQL Editor**, pega y ejecuta el contenido de `supabase/schema.sql` una vez. En el diálogo **Connect**, copia la URL del proyecto. En **Settings → API Keys**, obtén una clave secreta del backend (`sb_secret_…`). La clave `service_role` de proyectos anteriores también es compatible.
+Crea un proyecto en Supabase. En **SQL Editor**, pega y ejecuta el contenido de `supabase/schema.sql` una vez si la tabla todavía no existe. Luego ejecuta `supabase/002_resultados.sql` para habilitar la captura y clasificación. En el diálogo **Connect**, copia la URL del proyecto. En **Settings → API Keys**, obtén una clave secreta del backend (`sb_secret_…`). La clave `service_role` de proyectos anteriores también es compatible.
 
 ## 2. Sube el código a GitHub
 
@@ -27,3 +27,17 @@ Genera la clave del panel con tu gestor de contraseñas o con `openssl rand -hex
 Antes de enviar el enlace, haz una inscripción de prueba y abre `/admin` en el mismo dominio. Ingresa la clave, verifica que aparece el registro y prueba la descarga de CSV. Puedes borrar esa fila en el Table Editor de Supabase. Comparte la URL raíz de Vercel con los competidores y conserva la clave del panel para la organización.
 
 Este proyecto empieza con una base de datos nueva. Los registros que pudieras haber capturado en Sites se exportan desde su panel de inscritos. El depósito se gestiona fuera de la plataforma.
+
+## Captura y clasificación
+
+En `/admin`, abre la lista y usa **Capturar** para cada folio. Winter ordena por visitas únicas entre el 7 y el 24 de diciembre y marca la meta a partir de 11. Bike ordena por calorías en 60 segundos y calcula lugares por categoría. 24/12 ordena por burpees en una hora y marca el reto completado cuando la tercia llega a 1,200 y los tres integrantes validaron su carrera. Los resultados iguales comparten lugar. Al guardar, la tabla se reordena en pantalla.
+
+Si ya habías instalado el esquema inicial, ejecuta solamente `supabase/002_resultados.sql`. La migración conserva las inscripciones. Si agregas o cambias variables de entorno en Vercel, vuelve a desplegar en Producción.
+
+## Páginas del evento
+
+Comparte `/posiciones` para consultar cada reto. La tabla se actualiza cada 15 segundos mientras está visible. En `/coach` se usa la misma clave que en `/admin` y se capturan resultados por folio. Los teléfonos y los nombres de los integrantes de las tercias se consultan desde el panel autenticado.
+
+## Contacto y fotos
+
+Ejecuta `supabase/003_contacto_fotos.sql` antes de desplegar el código. Los registros nuevos requieren teléfono y correo de contacto. Las fotos son opcionales y se consultan en el panel del coach. La migración conserva las inscripciones anteriores.

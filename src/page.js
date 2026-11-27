@@ -1,3 +1,6 @@
+import {positionsScript} from './positions.js';
+import {adminScript} from './admin.js';
+
 const challenges = [
   {id:'winter', title:'Winter Challenge', label:'11 VISITAS', name:'No Days Off!', format:'Individual', rules:'Completa al menos 11 visitas del 7 al 24 de diciembre. Solo cuenta una sesión por día y todas deben ser en Parabellum.', prize:'Playera No Days Off! 2026', icon:'calendar'},
   {id:'team', title:'24/12 Challenge', label:'12 KM + 1,200 BURPEES', name:'Keep Going', format:'Individual + tercia', rules:'Corre 12 km de forma individual a un ritmo máximo de 7:00 min/km, sin tiempo de captura. Puedes correr por tu cuenta o sumarte a una de las dos salidas grupales por confirmar (Alameda Oriente y Reforma, tentativas). En tercia, completen 1,200 burpees en una hora.', prize:'Calcetas KEEP (izq.) / GOING (der.)', icon:'people'},
@@ -18,6 +21,12 @@ const styles = `
 @media(max-width:850px){.grid{grid-template-columns:1fr}.form-layout{grid-template-columns:1fr;gap:15px}.hero-art{width:70%}}@media(max-width:520px){.wrap{width:calc(100% - 32px)}.hero-inner{min-height:345px}.hero-art{opacity:.21}.fields,.specific{grid-template-columns:1fr}main section{padding:32px 0}.brand{letter-spacing:.08em}}
 `;
 
+const adminStyles=`
+#coach-toolbar[hidden]{display:none}#inscritos{padding-top:36px;padding-bottom:30px}.table-scroll{margin-top:16px}.table-scroll th{white-space:nowrap}.table-scroll td{min-width:0}.table-scroll td:nth-child(3),.table-scroll td:nth-child(5){min-width:140px}
+dialog{width:min(530px,calc(100% - 30px));border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--white);padding:22px}dialog::backdrop{background:#000a}
+.visit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}.visit-grid label{display:flex;align-items:center;gap:5px}.visit-grid input{width:16px;min-height:16px;accent-color:var(--accent)}
+#athlete-photos{display:flex;flex-wrap:wrap;gap:10px}#athlete-photos figure{margin:0;max-width:110px}#athlete-photos img{width:100px;height:100px;object-fit:cover;border-radius:5px}#result-fields{display:grid;gap:12px}.dialog-actions{display:flex;flex-wrap:wrap;gap:10px}fieldset{border:1px solid var(--line);border-radius:5px;padding:12px}
+`;
 const browser = String.raw`
 const form=document.querySelector('form');
 const challenge=form.elements.challenge;
@@ -36,6 +45,28 @@ document.querySelectorAll('[data-pick]').forEach(button=>button.addEventListener
  document.querySelector('#inscripcion').scrollIntoView({behavior:'smooth'});
  challenge.focus({preventScroll:true});
 }));
+async function compressPhoto(file){
+ if(file.size>12*1024*1024) throw Error('Elige fotos de hasta 12 MB.');
+ const url=URL.createObjectURL(file);
+ try{
+  const image=new Image();
+  image.src=url;
+  await image.decode();
+  const scale=Math.min(1,720/Math.max(image.naturalWidth,image.naturalHeight));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+  canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+  const context=canvas.getContext('2d',{alpha:false});
+  context.drawImage(image,0,0,canvas.width,canvas.height);
+  for(const quality of [.82,.65,.45,.25]){
+   const photo=canvas.toDataURL('image/jpeg',quality);
+   if(photo.length<=200000) return photo;
+  }
+  throw Error('No se pudo comprimir la foto.');
+ }catch{
+  throw Error('No se pudo procesar la foto. Usa una imagen JPG, PNG o WebP de hasta 12 MB.');
+ }finally{URL.revokeObjectURL(url);}
+}
 form.addEventListener('submit',async event=>{
  event.preventDefault();
  const submit=form.querySelector('button[type=submit]');
@@ -43,82 +74,51 @@ form.addEventListener('submit',async event=>{
  message.className='';
  message.textContent='Guardando inscripción…';
  try{
-  const response=await fetch('/api/registrations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+  const fields=new FormData(form);
+  const photos={};
+  for(const slot of ['captain','two','three']){
+   const field='photo_'+slot;
+   const file=fields.get(field);
+   fields.delete(field);
+   if(file?.size) photos[slot]=await compressPhoto(file);
+  }
+  const response=await fetch('/api/registrations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(fields),photos})});
   const data=await response.json();
   if(!response.ok)throw Error(data.error);
   form.reset();
   showFields();
   message.className='success';
   message.textContent='Inscripción guardada. Folio '+data.id+'.';
-  if(document.querySelector('details')?.open)load();
  }catch(error){
   message.className='error';
   message.textContent=error.message||'No se pudo guardar. Intenta de nuevo.';
  }finally{submit.disabled=false;}
 });
 showFields();
-if(document.querySelector('details')){
-const labels={winter:'Winter Challenge',team:'24/12 Challenge',bike:'Bike of Hell'};
-const filter=document.querySelector('#filter');
-const listStatus=document.querySelector('#list-status');
-const table=document.querySelector('table');
-const csv=document.querySelector('#csv');
-function rowValues(row){
- return [row.id,labels[row.challenge],row.captain,row.contact,[row.team,row.member_two,row.member_three].filter(Boolean).join(' / '),row.category||''];
-}
-let entries=[];
-function render(){
- const filtered=entries.filter(row=>!filter.value||row.challenge===filter.value);
- table.hidden=!filtered.length;
- csv.hidden=!filtered.length;
- listStatus.textContent=filtered.length?filtered.length+' inscripciones':'Todavía no hay inscripciones para esta selección.';
- table.tBodies[0].replaceChildren(...filtered.map(row=>{
-  const tr=document.createElement('tr');
-  rowValues(row).forEach(value=>tr.insertCell().textContent=value);
-  return tr;
- }));
-}
-async function load(){
- listStatus.textContent='Cargando inscripciones…';
- try{
-  const password=document.querySelector('#admin-password').value;
-  const response=await fetch('/api/registrations',{headers:{Authorization:'Bearer '+password}});
-  if(response.status===401)throw Error('Verifica la clave de administración.');
-  if(!response.ok)throw Error('No se pudo cargar la lista.');
-  entries=await response.json();
-  render();
- }catch(error){listStatus.textContent=error.message;}
-}
-filter.addEventListener('change',render);
-document.querySelector('#unlock').addEventListener('click',load);
-csv.addEventListener('click',()=>{
- const filtered=entries.filter(row=>!filter.value||row.challenge===filter.value);
- const lines=[['Folio','Reto','Atleta o capitán','Contacto','Tercia','Categoría'],...filtered.map(rowValues)];
- const quote=value=>'"'+(/^[=+@\-]/.test(value)?"'":"")+value.replaceAll('"','""')+'"';
- const link=document.createElement('a');
- link.href=URL.createObjectURL(new Blob(['\ufeff'+lines.map(line=>line.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
- link.download='inscripciones-parabellum.csv';
- link.click();
- setTimeout(()=>URL.revokeObjectURL(link.href),1000);
-});
-}
+
 `;
 
 function options() {
  return challenges.map(challenge=>'<option value="'+challenge.id+'">'+challenge.title+'</option>').join('');
 }
 export function page(admin=false) {
- return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${admin?'<meta name="robots" content="noindex">':''}<meta name="description" content="Registro oficial de los retos de diciembre en Parabellum."><title>Retos de diciembre | Parabellum</title><style>${styles}</style></head><body>${admin?'<style>.hero,#retos,#inscripcion{display:none}</style>':''}
-<header><nav class="wrap"><a class="brand" href="/">${icon('mark')} PARABELLUM</a>${admin?'<a class="navlink" href="/">Formulario público</a>':'<a class="navlink" href="#inscripcion">Inscripción</a>'}</nav></header>
+ return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${admin?'<meta name="robots" content="noindex">':''}<meta name="description" content="Registro oficial de los retos de diciembre en Parabellum."><title>Retos de diciembre | Parabellum</title><style>${styles}${admin?adminStyles:''}</style></head><body>${admin?'<style>.hero,#retos,#inscripcion{display:none}</style>':''}
+<header><nav class="wrap"><a class="brand" href="/">${icon('mark')} PARABELLUM</a>${admin?'<a class="navlink" href="/">Formulario público</a>':'<div style="display:flex;gap:16px"><a class="navlink" href="#inscripcion">Inscripción</a><a class="navlink" href="/posiciones">Posiciones</a></div>'}</nav></header>
 <div class="hero"><div class="wrap hero-inner"><div class="hero-art" aria-hidden="true"></div><div><div class="eyebrow">Diciembre 2026</div><h1>Retos de<br><span>diciembre</span></h1><p>Tres retos para cerrar el año en Parabellum.</p><a class="primary" href="#retos">Elegir un reto</a></div></div></div>
 <main><section id="retos" class="wrap"><h2>Los retos</h2><div class="grid">${challenges.map(c=>`
 <article class="card"><div class="card-top">${icon(c.icon)}<span class="metric">${c.label}</span></div><h3>${c.title}</h3><span class="format">${c.name} · ${c.format}</span><p>${c.rules}</p><div class="prize">Premio · ${c.prize}</div><button type="button" data-pick="${c.id}">${c.id==='team'?'Registrar tercia':'Registrar atleta'}</button></article>`).join('')}</div></section>
 <section id="inscripcion" class="registration"><div class="wrap form-layout"><aside><h2>Inscripción</h2><p>Captura los datos del atleta o de los tres integrantes del equipo.</p></aside><form>
 <label>Reto<select name="challenge" required><option value="">Selecciona un reto</option>${options()}</select></label>
-<div class="fields"><label>Nombre completo del atleta o capitán<input name="captain" maxlength="100" required></label><label>Teléfono de contacto<input name="contact" type="tel" inputmode="tel" maxlength="24" required></label></div>
-<div class="specific" data-challenge="team" hidden><label class="wide">Nombre de la tercia<input name="team" maxlength="100" required disabled></label><label>Nombre completo del integrante 2<input name="member_two" maxlength="100" required disabled></label><label>Nombre completo del integrante 3<input name="member_three" maxlength="100" required disabled></label><p class="fee wide">$100 MXN por persona ($300 por tercia). El depósito se devuelve al completar el reto y cada integrante recibe sus calcetas.</p><label class="agree wide"><input type="checkbox" name="deposit" required disabled> La tercia acepta las condiciones del depósito.</label></div>
+<div class="fields"><label>Nombre completo del atleta o capitán<input name="captain" maxlength="100" required></label><label>Teléfono de contacto<input name="contact" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required></label><label>Correo electrónico de contacto<input name="email" type="email" autocomplete="email" maxlength="254" required></label><label>Foto del atleta o capitán (opcional)<input name="photo_captain" type="file" accept="image/jpeg,image/png,image/webp"></label></div>
+<div class="specific" data-challenge="team" hidden><label class="wide">Nombre de la tercia<input name="team" maxlength="100" required disabled></label><label>Nombre completo del integrante 2<input name="member_two" maxlength="100" required disabled></label><label>Nombre completo del integrante 3<input name="member_three" maxlength="100" required disabled></label><label>Foto del integrante 2 (opcional)<input name="photo_two" type="file" accept="image/jpeg,image/png,image/webp" disabled></label><label>Foto del integrante 3 (opcional)<input name="photo_three" type="file" accept="image/jpeg,image/png,image/webp" disabled></label><p class="fee wide">$100 MXN por persona ($300 por tercia). El depósito se devuelve al completar el reto y cada integrante recibe sus calcetas.</p><label class="agree wide"><input type="checkbox" name="deposit" required disabled> La tercia acepta las condiciones del depósito.</label></div>
 <div class="specific" data-challenge="bike" hidden><label class="wide">Categoría<select name="category" required disabled><option value="">Selecciona una categoría</option><option>Masculina</option><option>Femenina</option></select></label></div>
 <div><button class="primary" type="submit">Guardar inscripción</button></div><p id="message" role="status" aria-live="polite"></p></form></div></section>
-${admin?`<div class="wrap" id="inscritos"><details open><summary>Inscripciones guardadas</summary><div class="list-controls"><label>Clave de administración<input id="admin-password" type="password" autocomplete="current-password" maxlength="128"></label><button type="button" class="secondary" id="unlock">Ver inscritos</button></div><div class="list-controls"><label>Filtrar por reto<select id="filter"><option value="">Todos los retos</option>${options()}</select></label><button type="button" class="secondary" id="csv" hidden>Descargar CSV</button></div><p id="list-status" role="status"></p><div class="table-scroll"><table hidden><thead><tr><th>Folio</th><th>Reto</th><th>Atleta o capitán</th><th>Contacto</th><th>Tercia</th><th>Categoría</th></tr></thead><tbody></tbody></table></div></details></div>`:''}</main>
-<footer><div class="wrap">Parabellum · Retos de diciembre 2026</div></footer><script>${browser}</script></body></html>`;
+${admin?`<div class="wrap" id="inscritos"><details open><summary>Panel del coach</summary><div class="list-controls"><label>Clave de administración<input id="admin-password" type="password" autocomplete="current-password" maxlength="128"></label><button type="button" class="secondary" id="unlock">Ver inscritos</button></div><div class="list-controls" id="coach-toolbar" hidden><label>Filtrar por reto<select id="filter"><option value="">Todos los retos</option>${options()}</select></label><button type="button" class="secondary" id="csv" hidden>Descargar CSV</button></div><p id="list-status" role="status"></p><p id="result-status" role="status"></p><div class="table-scroll"><table hidden><thead><tr><th>Lugar</th><th>Reto</th><th>Atleta o capitán</th><th>Categoría</th><th>Resultado</th><th>Folio</th><th>Teléfono</th><th>Correo</th><th>Tercia</th><th>Acciones</th></tr></thead><tbody></tbody></table></div></details><dialog id="result-editor" aria-labelledby="result-title"><form><h2 id="result-title">Capturar resultado</h2><div id="result-fields"></div><div id="athlete-photos"></div><div class="dialog-actions"><button class="primary" type="submit">Guardar resultado</button><button class="secondary" type="button" data-cancel>Cancelar</button></div><p role="status"></p></form></dialog></div>`:''}</main>
+<footer><div class="wrap">Parabellum · Retos de diciembre 2026</div></footer><script>${browser}${admin?adminScript:''}</script></body></html>`;
+}
+
+export function positionsPage(){
+ return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Posiciones | Parabellum</title><style>${styles}
+ .standings{padding-top:42px;padding-bottom:42px;min-height:70vh}.standings h1{font:800 clamp(3.2rem,8vw,6rem)/.9 var(--heading);text-transform:uppercase;margin:0 0 22px}.standings label{max-width:320px}.standings section{padding:24px 0}.standings section h2{font-size:2rem;margin-bottom:12px}.standings table th:first-child,.standings table td:first-child{width:64px;min-width:0}.standings table td:last-child{font-weight:800}.standings table{table-layout:fixed}.standings td{overflow-wrap:anywhere}
+ </style></head><body><header><nav class="wrap"><a class="brand" href="/">${icon('mark')} PARABELLUM</a><a class="navlink" href="/#inscripcion">Inscripción</a></nav></header><main class="wrap standings"><h1>Posiciones</h1><label>Reto<select id="standing-challenge">${options()}</select></label><p id="standing-status" role="status">Cargando posiciones…</p><div id="standing-tables"></div></main><footer><div class="wrap">Parabellum · Retos de diciembre 2026</div></footer><script>${positionsScript}</script></body></html>`;
 }
