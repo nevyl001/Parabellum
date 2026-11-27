@@ -3,6 +3,33 @@ const challenge=document.querySelector('#standing-challenge');
 const standings=document.querySelector('#standing-tables');
 const status=document.querySelector('#standing-status');
 let pending;
+let lastView='';
+function portrait(row){
+ const team=challenge.value==='team';
+ const card=document.createElement('div');
+ card.className='standing-portrait'+(team?' standing-portrait-team':'');
+ const photos=document.createElement('div');
+ photos.className='standing-photos';
+ const initials=document.createElement('span');
+ initials.className='standing-initials';
+ initials.textContent=row.name.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase();
+ initials.setAttribute('aria-hidden','true');
+ for(const slot of team?['captain','two','three']:['captain']){
+  const img=document.createElement('img');
+  img.alt='';
+  img.loading='lazy';
+  img.decoding='async';
+  img.addEventListener('error',()=>img.remove());
+  img.src='/api/positions?photo='+encodeURIComponent(row.id)+'&slot='+slot;
+  photos.append(img);
+ }
+ const name=document.createElement('span');
+ name.className='standing-name';
+ name.textContent=row.name;
+ card.append(initials,photos,name);
+ return card;
+}
+
 function section(rows,category){
  const section=document.createElement('section');
  const heading=document.createElement('h2');
@@ -13,7 +40,12 @@ function section(rows,category){
  section.append(heading,table);
  for(const row of rows){
   const tr=table.tBodies[0].insertRow();
-  [row.place,row.name,row.result].forEach(value=>tr.insertCell().textContent=value);
+  const place=document.createElement('span');
+  place.className='standing-place'+(row.place===1?' standing-leader':'');
+  place.textContent=typeof row.place==='number'?'#'+row.place:'—';
+  tr.insertCell().append(place);
+  tr.insertCell().append(portrait(row));
+  tr.insertCell().textContent=row.result;
  }
  if(!rows.length){
   table.hidden=true;
@@ -32,15 +64,20 @@ async function refresh(){
   if(!response.ok) throw Error('No se pudieron cargar las posiciones.');
   const rows=await response.json();
   if(current.signal.aborted) return;
-  standings.replaceChildren(...(challenge.value==='bike'?
+  const snapshot=challenge.value+JSON.stringify(rows);
+  if(snapshot!==lastView){
+   lastView=snapshot;
+   standings.replaceChildren(...(challenge.value==='bike'?
    ['Masculina','Femenina'].map(category=>section(rows.filter(row=>row.category===category),category)):
    [section(rows,challenge.selectedOptions[0].textContent)]));
+  }
   status.textContent='';
  }catch(error){
   if(!current.signal.aborted) status.textContent=error.message;
  }
 }
 challenge.addEventListener('change',()=>{
+ lastView='';
  standings.replaceChildren();
  status.textContent='Cargando posiciones…';
  refresh();

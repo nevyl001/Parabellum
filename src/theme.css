@@ -93,3 +93,25 @@ footer{color:var(--muted);border-top:1px solid var(--line);padding:22px 0;font-s
 @media(max-width:740px){.wrap{width:calc(100% - 36px)}.hero-inner{grid-template-columns:1fr;min-height:auto;padding-block:48px}.grid,.form-layout{grid-template-columns:1fr}.card{padding:22px}main section{padding:43px 0}.form-layout>form{padding:18px}}
 @media(max-width:390px){.wrap{width:calc(100% - 28px)}.fields,.specific{grid-template-columns:1fr}.nav-links{gap:9px}.nav-coach{padding:4px 6px}.hero h1{font-size:clamp(3.5rem,18vw,4.5rem)}.brand-logo{width:96px;height:56px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.photo-note{margin:0;color:var(--muted);font-size:.875rem}
+.standings{padding-block:42px;min-height:70vh}
+.standings h1{font:800 clamp(3.2rem,8vw,6rem)/.9 var(--heading);text-transform:uppercase;margin:0 0 22px}
+.standings label{max-width:320px}
+.standings section{padding:18px 0}
+.standings section h2{font-size:2rem;margin-bottom:12px}
+.standings table{table-layout:fixed;border:1px solid var(--line)}
+.standings th,.standings td{min-width:0;overflow-wrap:anywhere;padding:8px 12px}
+.standings :is(th,td):first-child{width:66px;text-align:center}
+.standings :is(th,td):nth-child(2){width:min(42%,320px)}
+.standings td:last-child{font-weight:800}
+.standing-place{display:inline-grid;place-items:center;min-width:32px;min-height:30px;border-radius:5px;background:#232129;color:var(--muted);font-weight:800;font-variant-numeric:tabular-nums}
+.standing-leader{background:#411d25;color:#ffb0b2}
+.standing-portrait{width:min(100%,164px);height:82px;position:relative;isolation:isolate;display:flex;align-items:end;overflow:hidden;border:1px solid #53434a;border-radius:7px;background:linear-gradient(135deg,#38252c,#201b20)}
+.standing-photos{position:absolute;inset:0;display:flex;z-index:-2}
+.standing-photos img{flex:1;min-width:0;width:0;height:100%;object-fit:cover;object-position:center 35%;background:#21191e}
+.standing-initials{position:absolute;inset:0;display:grid;place-items:center;padding-bottom:9px;color:#f6dee27a;font:800 2.15rem/1 var(--heading);z-index:-3}
+.standing-portrait::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#08070bf5,transparent 78%)}
+.standing-portrait-team{width:min(100%,220px)}
+.standing-name{width:100%;padding:7px 8px;color:#fff;font-size:.85rem;font-weight:800;line-height:1.15;overflow-wrap:anywhere}
+@media(max-width:520px){.standings th,.standings td{padding-inline:6px}.standings :is(th,td):first-child{width:42px}.standings :is(th,td):nth-child(2){width:42%}.standing-portrait{height:75px}.standing-name{font-size:.8rem}.standings{padding-block:28px}}
