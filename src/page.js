@@ -136,8 +136,24 @@ form.addEventListener('submit',async event=>{
   form.reset();
   photoInputs.forEach(syncPhotoLabel);
   showFields();
-  message.className='success';
-  message.textContent='Inscripción guardada. Folios: '+data.participations.map(entry=>entry.id).join(', ')+'.';
+  message.className='registration-receipt';
+  const title=document.createElement('strong');
+  title.className='receipt-title';
+  title.textContent='Inscripción confirmada';
+  const detail=document.createElement('p');
+  detail.textContent='Guarda el folio de cada reto.';
+  const list=document.createElement('ul');
+  const labels=new Map(challengeInputs.map(input=>[input.value,input.parentElement.textContent.trim()]));
+  for(const entry of data.participations){
+   const row=document.createElement('li');
+   const name=document.createElement('span');
+   name.textContent=labels.get(entry.challenge)||'Reto inscrito';
+   const folio=document.createElement('code');
+   folio.textContent=entry.id;
+   row.append(name,folio);
+   list.append(row);
+  }
+  message.replaceChildren(title,detail,list);
  }catch(error){
   message.className='error';
   message.textContent=error.message||'No se pudo guardar. Intenta de nuevo.';
@@ -184,7 +200,7 @@ ${admin?'':`<div class="hero"><div class="wrap hero-inner"><div class="hero-cont
  <div class="wide"><strong>Depósito reembolsable</strong><p>$100 MXN por persona · $300 por tercia. El depósito se devuelve al completar el reto y cada integrante recibe sus calcetas.</p></div>
  <label class="agree wide"><input type="checkbox" name="deposit" required disabled> La tercia acepta las condiciones del depósito.</label>
 </div>
-<p class="photo-note">En Posiciones aparecerá tu primer nombre y la inicial de tu apellido, o el nombre de tu tercia, junto con las fotos del registro. Los datos de contacto quedan en el panel privado.</p><div><button class="primary" type="submit">Guardar inscripción</button></div><p id="message" role="status" aria-live="polite"></p></form></div></section>`}
+<p class="photo-note">En Posiciones aparecerá tu primer nombre y la inicial de tu apellido, o el nombre de tu tercia, junto con las fotos del registro. Los datos de contacto quedan en el panel privado.</p><div><button class="primary" type="submit">Guardar inscripción</button></div><div id="message" role="status" aria-live="polite"></div></form></div></section>`}
 ${admin?`<div class="wrap" id="inscritos"><div class="coach-hero"><div><div class="eyebrow">Retos de diciembre 2026</div><h1>Panel del coach</h1><p>Consulta a tus atletas y captura los resultados de cada reto.</p></div></div><div class="coach-panel coach-access" id="coach-access"><form class="coach-login" id="coach-login"><div class="coach-credential"><label for="admin-password">Clave del coach</label><div class="coach-password-field"><input id="admin-password" type="password" autocomplete="current-password" maxlength="128" aria-describedby="coach-password-hint" required><button class="secondary" type="button" id="coach-password-toggle" aria-controls="admin-password">Mostrar contraseña</button><button type="submit" class="primary" id="unlock">Entrar al panel</button></div><p class="coach-password-hint" id="coach-password-hint">Usa la clave configurada para el coach.</p></div></form><p id="coach-access-status" role="status"></p></div><section class="coach-panel" id="coach-workspace" aria-labelledby="coach-workspace-title" hidden><div class="coach-heading"><h2 id="coach-workspace-title" tabindex="-1">Resultados</h2><button type="button" class="secondary" id="coach-logout">Cerrar sesión</button></div><div class="list-controls" id="coach-toolbar"><label>Filtrar por reto<select id="filter"><option value="">Todos los retos</option>${options()}</select></label><button type="button" class="secondary" id="csv" hidden>Descargar CSV</button><button type="button" class="secondary" id="coach-refresh">Actualizar</button><button type="button" class="secondary" id="coach-athletes">Gestionar atletas</button></div><p id="list-status" role="status"></p><p id="result-status" role="status"></p><table class="coach-list" role="table" aria-label="Resultados por atleta o tercia" hidden><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Atleta o tercia</th><th role="columnheader" scope="col">Lugar</th><th role="columnheader" scope="col">Resultado</th><th role="columnheader" scope="col">Acción</th></tr></thead><tbody role="rowgroup"></tbody></table></section><dialog id="result-editor" aria-labelledby="result-title"><form><h2 id="result-title">Capturar resultado</h2><p id="athlete-details"></p><div id="result-fields"></div><div id="athlete-photos"></div><div class="dialog-actions" id="result-actions"><button class="primary" type="submit">Guardar resultado</button><button class="secondary" type="button" data-cancel>Cancelar</button><button class="secondary danger" type="button" data-clear>Borrar resultado</button></div><div id="clear-confirm" hidden><p>¿Borrar el resultado de este reto? La inscripción se conserva.</p><div class="dialog-actions"><button class="secondary danger" type="button" data-confirm-clear>Sí, borrar resultado</button><button class="secondary" type="button" data-keep>Conservar</button></div></div><details class="coach-delete"><summary>Eliminar atleta</summary><label>Selecciona el atleta<select id="delete-athlete-target"></select></label><p>Se eliminarán su perfil y todos sus resultados. Si pertenece a una tercia, se eliminará también la inscripción de esa tercia.</p><label>Escribe ELIMINAR para confirmar<input id="delete-athlete-confirm" autocomplete="off"></label><button class="secondary danger" type="button" id="delete-athlete-submit">Eliminar definitivamente</button><button class="secondary" type="button" id="close-athlete-directory" hidden>Cerrar</button></details><p role="status"></p></form></dialog></div>`:''}</main>
 <footer><div class="wrap">Parabellum · Retos de diciembre 2026</div></footer><script>${admin?adminScript:browser}</script></body></html>`;
 }

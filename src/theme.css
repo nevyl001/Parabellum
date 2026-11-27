@@ -234,3 +234,10 @@ input:focus,select:focus{border-color:var(--accent);transition:border-color .22s
 .coach-delete p{font-size:.85rem;color:var(--muted)}
 .coach-delete button{margin-top:9px}
 @media(max-width:620px){.signup-choices{grid-template-columns:1fr}}
+
+.registration-receipt{padding:clamp(16px,4vw,26px);border:1px solid #65404a;border-radius:14px;background:linear-gradient(140deg,#291b23,#17171a 70%);}
+.receipt-title{display:block;font-size:clamp(1.2rem,4vw,1.65rem);line-height:1.2;color:var(--white);}
+.registration-receipt p{margin:.4rem 0 1rem;color:var(--muted);}
+.registration-receipt ul{list-style:none;margin:0;padding:0;}
+.registration-receipt li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45rem 1rem;padding:.75rem 0;border-top:1px solid var(--line);}
+.registration-receipt code{padding:.2rem .55rem;border:1px solid var(--line);border-radius:6px;background:#111114;color:#f3dce3;overflow-wrap:anywhere;}
