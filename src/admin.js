@@ -112,10 +112,19 @@ async function load({restore=false}={}){
 }
 function openResult(row){
  editing=row;
+ for(const selector of ['#athlete-details','#result-fields','#athlete-photos','#result-actions'])editor.querySelector(selector).hidden=false;
+ editor.querySelector('#close-athlete-directory').hidden=true;
  const recorded=hasResult(row);
  editor.querySelector('h2').textContent=(recorded?'Editar · ':'Capturar · ')+(row.team||row.captain);
  clearButton.hidden=!recorded;
  confirmClear.hidden=true;
+ const deletion=editor.querySelector('.coach-delete');
+ const targets=editor.querySelector('#delete-athlete-target');
+ const candidates=[[row.athlete_id,row.captain],[row.athlete_two_id,row.member_two],[row.athlete_three_id,row.member_three]];
+ targets.replaceChildren(...candidates.filter(([id])=>id).map(([id,name])=>new Option(name,id)));
+ deletion.hidden=!targets.options.length;
+ deletion.open=false;
+ editor.querySelector('#delete-athlete-confirm').value='';
  const details=editor.querySelector('#athlete-details');
  details.textContent=[row.id,row.team&&[row.captain,row.member_two,row.member_three].join(' / '),row.contact,row.email].filter(Boolean).join(' · ');
  const fields=editor.querySelector('#result-fields');
@@ -241,12 +250,67 @@ async function saveResult(clear){
   for(const action of [button,clearButton,confirmButton,cancel]) action.disabled=false;
  }
 }
-resultForm.addEventListener('submit',event=>{event.preventDefault();saveResult(false);});
+resultForm.addEventListener('submit',event=>{event.preventDefault();if(editing) saveResult(false);});
 clearButton.addEventListener('click',()=>{confirmClear.hidden=false;editor.querySelector('[data-confirm-clear]').focus();});
 editor.querySelector('[data-confirm-clear]').addEventListener('click',()=>saveResult(true));
 editor.querySelector('[data-keep]').addEventListener('click',()=>{confirmClear.hidden=true;clearButton.focus();});
 editor.querySelector('[data-cancel]').addEventListener('click',()=>editor.close());
 editor.addEventListener('cancel',event=>{if(saving) event.preventDefault();});
+const directoryButton=document.querySelector('#coach-athletes');
+directoryButton.addEventListener('click',async()=>{
+ directoryButton.disabled=true;
+ try{
+  const response=await fetch('/api/registrations?athletes');
+  if(response.status===401){showAccess('Tu sesión terminó. Ingresa la clave del coach.');return;}
+  if(!response.ok) throw Error('No se pudo cargar el directorio de atletas.');
+  const athletes=await response.json();
+  const targets=editor.querySelector('#delete-athlete-target');
+  athletes.sort((a,b)=>a.name.localeCompare(b.name,'es-MX'));
+  targets.replaceChildren(new Option('Selecciona un atleta',''),...athletes.map(person=>new Option(person.name+(person.email?' · '+person.email:''),person.id)));
+  editing=null;
+  editor.querySelector('h2').textContent='Gestionar atletas';
+  for(const selector of ['#athlete-details','#result-fields','#athlete-photos','#result-actions','#clear-confirm'])editor.querySelector(selector).hidden=true;
+  const deletion=editor.querySelector('.coach-delete');
+  deletion.hidden=false;
+  deletion.open=true;
+  editor.querySelector('#delete-athlete-confirm').value='';
+  editor.querySelector('#close-athlete-directory').hidden=false;
+  editor.querySelector('[role=status]').textContent='';
+  editor.showModal();
+ }catch(error){listStatus.textContent=error.message;}
+ finally{directoryButton.disabled=false;}
+});
+editor.querySelector('#close-athlete-directory').addEventListener('click',()=>editor.close());
+const deleteButton=document.querySelector('#delete-athlete-submit');
+deleteButton.addEventListener('click',async()=>{
+ if(saving) return;
+ const status=editor.querySelector('[role=status]');
+ const target=document.querySelector('#delete-athlete-target').value;
+ if(!target||document.querySelector('#delete-athlete-confirm').value.trim()!=='ELIMINAR'){
+  status.textContent='Selecciona un atleta y escribe ELIMINAR para confirmar.';
+  return;
+ }
+ saving=true;
+ const actions=Array.from(editor.querySelectorAll('button'));
+ actions.forEach(button=>button.disabled=true);
+ status.textContent='Eliminando atleta…';
+ try{
+  const response=await fetch('/api/registrations',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:target})});
+  if(response.status===401){showAccess('Tu sesión terminó. Ingresa la clave del coach.');return;}
+  if(!response.ok) throw Error((await response.json()).error);
+  const affected=new Set();
+  entries=entries.filter(row=>{
+   if(![row.athlete_id,row.athlete_two_id,row.athlete_three_id].includes(target))return true;
+   affected.add(row.challenge);
+   return false;
+  });
+  render();
+  for(const challenge of affected) sync?.postMessage(challenge);
+  editor.close();
+  resultStatus.textContent='Atleta y participaciones eliminados.';
+ }catch(error){status.textContent=error.message;}
+ finally{saving=false;actions.forEach(button=>button.disabled=false);}
+});
 const logout=document.querySelector('#coach-logout');
 logout.addEventListener('click',async()=>{
  logout.disabled=true;

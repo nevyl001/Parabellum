@@ -14,40 +14,51 @@ async function register(request) {
  let input;
  try { input=await request.json(); } catch { return json({error:'Datos inválidos.'},400); }
  const field=name=>typeof input?.[name]==='string'?input[name].trim().replace(/\s+/g,' '):'';
- const challenge=field('challenge');
- const captain=field('captain');
- const rawContact=field('contact');
- const contact=rawContact.replace(/\D/g,'');
- const email=field('email');
- const team=challenge==='team'?field('team'):null;
- const two=challenge==='team'?field('member_two'):null;
- const three=challenge==='team'?field('member_three'):null;
- const category=challenge==='bike'?field('category'):null;
- const validName=name=>name.length>=2&&name.length<=100;
- if (!['winter','run','team','bike'].includes(challenge)||!validName(captain)||!/^\+?[0-9(). -]+$/.test(rawContact)||!/^\d{10,15}$/.test(contact)) return json({error:'Revisa el reto, el nombre completo y el teléfono (10 a 15 dígitos).'},400);
- if (challenge==='team'&&(![team,two,three].every(validName)||new Set([captain,two,three].map(x=>x.toLocaleLowerCase('es-MX'))).size!==3||field('deposit')!=='on')) return json({error:'Escribe el nombre de la tercia, tres integrantes distintos y confirma el depósito.'},400);
- if (challenge==='bike'&&!['Masculina','Femenina'].includes(category)) return json({error:'Selecciona una categoría.'},400);
- if(email.length>254||!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email)) return json({error:'Escribe un correo electrónico válido.'},400);
- const photos={};
- const slots=challenge==='team'?['captain','two','three']:['captain'];
- const requiredPhotos=challenge==='team'?'Adjunta una foto de cada uno de los tres integrantes.':'Adjunta la foto del atleta.';
- if(!input.photos||typeof input.photos!=='object'||Array.isArray(input.photos)||slots.some(slot=>!Object.hasOwn(input.photos,slot)||!input.photos[slot])){
-  return json({error:requiredPhotos},400);
+ const challenges=input?.challenges;
+ if(!Array.isArray(challenges)||!challenges.length||challenges.length>4||new Set(challenges).size!==challenges.length||
+    !challenges.every(value=>['winter','run','team','bike'].includes(value))){
+  return json({error:'Elige al menos un reto.'},400);
  }
- for(const [slot,photo] of Object.entries(input.photos)){
-  if(!slots.includes(slot)||!validPhoto(photo)) return json({error:'Revisa las fotos del registro.'},400);
-  photos[slot]=photo;
+ const hasTeam=challenges.includes('team');
+ const phone=raw=>/^\+?[0-9(). -]+$/.test(raw)?raw.replace(/\D/g,'').replace(/^52(?=\d{10}$)/,''):'';
+ const profile=(slot,name,contact,email)=>({slot,name,phone:phone(contact),email:email.toLowerCase()});
+ const athletes=[profile('captain',field('captain'),field('contact'),field('email'))];
+ if(hasTeam){
+  for(const slot of ['two','three']) athletes.push(profile(slot,field('member_'+slot),field('contact_'+slot),field('email_'+slot)));
+  if(field('team').length<2||field('team').length>100||field('deposit')!=='on') return json({error:'Escribe el nombre de la tercia y confirma el depósito.'},400);
+  if(new Set(athletes.map(person=>person.email)).size!==3) return json({error:'Usa un correo diferente para cada integrante.'},400);
  }
- const id='PB-'+crypto.randomUUID().slice(0,8).toUpperCase();
- const saved=await database('',{method:'POST',body:JSON.stringify({
-  id,challenge,captain,contact,email,team,member_two:two,member_three:three,category,photos
- })});
- if (!saved.ok) {
-  const error=await saved.json();
-  if(error.code==='23505') return json({error:'Este atleta o capitán ya está inscrito en este reto con ese teléfono.'},409);
-  throw Error('Supabase insert failed: '+saved.status+' ('+(error.code||'no code')+')');
+ if(athletes.some(a=>a.name.length<2||a.name.length>100||!/^\d{10,15}$/.test(a.phone)||
+    a.email.length>254||!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(a.email))){
+  return json({error:'Revisa el nombre, el teléfono y el correo de cada participante.'},400);
  }
- return json({id},201);
+ const category=field('category');
+ if(challenges.includes('bike')&&!['Masculina','Femenina'].includes(category)) return json({error:'Selecciona una categoría para Bike of Hell.'},400);
+ const slots=athletes.map(person=>person.slot);
+ if(!input.photos||typeof input.photos!=='object'||Array.isArray(input.photos)||
+    slots.some(slot=>!Object.hasOwn(input.photos,slot)||!validPhoto(input.photos[slot]))){
+  return json({error:hasTeam?'Adjunta una foto válida de cada integrante.':'Adjunta una foto válida del atleta.'},400);
+ }
+ const [captain,two,three]=athletes;
+ const entries=challenges.map(challenge=>({
+  id:'PB-'+crypto.randomUUID().slice(0,8).toUpperCase(),challenge,captain:captain.name,contact:captain.phone,email:captain.email,
+  team:challenge==='team'?field('team'):null,member_two:challenge==='team'?two.name:null,member_three:challenge==='team'?three.name:null,
+  category:challenge==='bike'?category:null,
+  photos:Object.fromEntries((challenge==='team'?slots:['captain']).map(slot=>[slot,input.photos[slot]]))
+ }));
+ const response=await database('',{method:'POST',body:JSON.stringify({entries,athletes})},'rpc/parabellum_register_many');
+ if(!response.ok) return json({error:'Algún reto ya tiene inscripción o los datos no coinciden con un registro existente. Revisa los retos seleccionados y usa los mismos datos del registro anterior.'},409);
+ return json({participations:await response.json()},201);
+}
+async function deleteAthlete(request){
+ let input;
+ try{input=await request.json();}catch{return json({error:'Solicitud inválida.'},400);}
+ if(typeof input?.id!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(input.id)){
+  return json({error:'El atleta no está vinculado a un perfil.'},400);
+ }
+ const response=await database('',{method:'POST',body:JSON.stringify({target:input.id})},'rpc/parabellum_delete_athlete');
+ const data=await response.json();
+ return data.deleted?json({deleted:true}):json({error:'El atleta ya no existe.'},404);
 }
 async function replacePhoto(request) {
  let body;
@@ -104,19 +115,22 @@ export default {
  async fetch(request) {
   try {
    if(request.method==='POST') return await register(request);
-   if(['GET','PATCH'].includes(request.method)&&!adminAuthorized(request)) return json({error:'Acceso restringido.'},401);
+   if(['GET','PATCH','DELETE'].includes(request.method)&&!adminAuthorized(request)) return json({error:'Acceso restringido.'},401);
+   if(request.method==='DELETE') return sameOrigin(request)?await deleteAthlete(request):json({error:'Solicitud no autorizada.'},403);
    if(request.method==='PATCH'){
     if(!sameOrigin(request)) return json({error:'Solicitud no autorizada.'},403);
     return new URL(request.url).searchParams.has('photos')?await replacePhoto(request):await saveResult(request);
    }
    if(request.method==='GET') {
-    const photoId=new URL(request.url).searchParams.get('photos');
+    const params=new URL(request.url).searchParams;
+    if(params.has('athletes')) return json(await listRegistrations('id,name,email',{},'parabellum_athletes'));
+    const photoId=params.get('photos');
     if(photoId!==null){
      if(!/^PB-[0-9A-F]{8}$/.test(photoId)) return json({error:'Folio inválido.'},400);
      const [row]=await listRegistrations('photos',{id:'eq.'+photoId});
      return row?json(row.photos):json({error:'Inscripción no encontrada.'},404);
     }
-    return json(await listRegistrations('id,challenge,captain,contact,email,team,member_two,member_three,category,visits,calories,burpees,runners,result_revision'));
+    return json(await listRegistrations('id,challenge,captain,contact,email,team,member_two,member_three,category,visits,calories,burpees,runners,result_revision,athlete_id,athlete_two_id,athlete_three_id'));
    }
    return json({error:'Método no permitido.'},405);
   }catch(error){

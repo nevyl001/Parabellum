@@ -51,3 +51,9 @@ La clasificación pública muestra el primer nombre y la inicial del último ape
 Si la tabla ya existe, ejecuta `supabase/004_carrera_individual.sql` antes de desplegar. Habilita las inscripciones individuales de 12 km y conserva los registros de tercias. El coach valida la carrera sin ordenar por tiempo y captura los burpees de las tercias en una clasificación separada.
 
 Para habilitar **Cambiar foto** en el coach, ejecuta `supabase/005_edicion_fotos_coach.sql` antes de desplegar.
+
+## Registro de varios retos y eliminación de atletas
+
+Ejecuta `supabase/006_atletas_y_competencias.sql` después de las demás migraciones y despliega el código. Los atletas se identifican por correo normalizado. Un envío inscribe todos los retos seleccionados de forma atómica. Para inscribirse después a otros retos, se solicitan los mismos datos de contacto e identidad. Una tercia registra el correo y el teléfono de cada integrante para enlazar las participaciones.
+
+Eliminar un atleta borra su perfil y sus participaciones de la base activa. Si integra una tercia, la inscripción de esa tercia también se elimina. Los perfiles de los otros atletas se conservan. Los integrantes de tercias históricas sin correo en la base no se vinculan automáticamente.

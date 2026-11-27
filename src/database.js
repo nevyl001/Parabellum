@@ -10,7 +10,7 @@ export function databaseIssue(error) {
  return error instanceof DatabaseError?error.code:'DATABASE_UNEXPECTED';
 }
 
-export async function database(query, options={}) {
+export async function database(query, options={}, resource='parabellum_registrations') {
  const endpoint=process.env.SUPABASE_URL?.trim();
  const key=process.env.SUPABASE_SECRET_KEY?.trim();
  if(!endpoint||!key) throw new DatabaseError('DATABASE_ENV_MISSING');
@@ -25,7 +25,7 @@ export async function database(query, options={}) {
  if(!key.startsWith('sb_secret_')) headers.Authorization='Bearer '+key;
  let response;
  try{
-  response=await fetch(origin+'/rest/v1/parabellum_registrations'+query,{
+  response=await fetch(origin+'/rest/v1/'+resource+query,{
    ...options,headers,signal:AbortSignal.timeout(8000)
   });
  }catch{throw new DatabaseError('DATABASE_UNREACHABLE');}
@@ -38,12 +38,12 @@ export async function database(query, options={}) {
  if(response.status===403||body?.code==='42501') code='DATABASE_PERMISSION';
  throw new DatabaseError(code,response.status);
 }
-export async function listRegistrations(fields, filters={}) {
+export async function listRegistrations(fields, filters={}, resource='parabellum_registrations') {
  const rows=[];
  const pageSize=500;
  for(let offset=0;;offset+=pageSize){
   const query=new URLSearchParams({...filters,select:fields,order:'id.asc',limit:pageSize,offset});
-  const response=await database('?'+query);
+  const response=await database('?'+query,{},resource);
   const page=await response.json();
   rows.push(...page);
   if(page.length<pageSize) return rows;
