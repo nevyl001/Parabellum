@@ -14,7 +14,9 @@ const password=document.querySelector('#admin-password');
 const passwordToggle=document.querySelector('#coach-password-toggle');
 let credential='';
 const unlock=document.querySelector('#unlock');
-const toolbar=document.querySelector('#coach-toolbar');
+const access=document.querySelector('#coach-access');
+const workspace=document.querySelector('#coach-workspace');
+const accessStatus=document.querySelector('#coach-access-status');
 const login=document.querySelector('#coach-login');
 const clearButton=editor.querySelector('[data-clear]');
 const confirmClear=editor.querySelector('#clear-confirm');
@@ -69,7 +71,9 @@ async function load(){
  if(unlock.disabled) return;
  const activeCredential=credential;
  unlock.disabled=true;
- listStatus.textContent='Cargando inscripciones…';
+ const wasSignedIn=!workspace.hidden;
+ const status=wasSignedIn?listStatus:accessStatus;
+ status.textContent='Cargando inscripciones…';
  try{
   const response=await fetch('/api/registrations',{headers:headers()});
   if(response.status===401) throw Error('Verifica la clave de administración.');
@@ -78,18 +82,20 @@ async function load(){
   if(credential!==activeCredential) return;
   entries=data;
   password.value='';
-  login.hidden=true;
-  toolbar.hidden=false;
+  accessStatus.textContent='';
+  access.hidden=true;
+  workspace.hidden=false;
   render();
+  if(!wasSignedIn) document.querySelector('#coach-workspace-title').focus();
  }catch(error){
   if(credential!==activeCredential) return;
   credential='';
   entries=[];
-  toolbar.hidden=true;
-  login.hidden=false;
+  workspace.hidden=true;
+  access.hidden=false;
   table.hidden=true;
   csv.hidden=true;
-  listStatus.textContent=error.message;
+  accessStatus.textContent=error.message;
  }finally{unlock.disabled=false;}
 }
 function openResult(row){
@@ -185,8 +191,9 @@ editor.addEventListener('cancel',event=>{if(saving) event.preventDefault();});
 document.querySelector('#coach-logout').addEventListener('click',()=>{
  credential='';
  entries=[];
- toolbar.hidden=true;
- login.hidden=false;
+ workspace.hidden=true;
+ access.hidden=false;
+ accessStatus.textContent='';
  render();
  listStatus.textContent='';
  resultStatus.textContent='';
@@ -199,7 +206,7 @@ function showPassword(show){
  passwordToggle.textContent=show?'Ocultar contraseña':'Mostrar contraseña';
 }
 passwordToggle.addEventListener('click',()=>showPassword(password.type==='password'));
-document.querySelector('#coach-login').addEventListener('submit',event=>{
+login.addEventListener('submit',event=>{
  event.preventDefault();
  showPassword(false);
  credential=password.value;
