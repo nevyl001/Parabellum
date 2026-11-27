@@ -87,11 +87,21 @@ const form=document.querySelector('form');
 const challengeInputs=Array.from(form.querySelectorAll('[name="challenges"]'));
 const selectedChallenges=()=>challengeInputs.filter(input=>input.checked).map(input=>input.value);
 const message=document.querySelector('#message');
+const receiptToggle=document.querySelector('#receipt-toggle');
+let receiptTimer;
+let receipt=[];
+receiptToggle.addEventListener('click',()=>{
+ clearTimeout(receiptTimer);
+ const open=receiptToggle.getAttribute('aria-expanded')==='true';
+ message.className=open?'':'registration-receipt';
+ message.replaceChildren(...(open?[]:receipt));
+ receiptToggle.setAttribute('aria-expanded',String(!open));
+ receiptToggle.textContent=open?'Ver folios':'Ocultar folios';
+});
 function showFields(){
  const selected=selectedChallenges();
  const team=selected.includes('team');
  document.querySelector('#principal-legend').textContent=team?'Capitán · Integrante 1':'Atleta';
- document.querySelector('#contact-legend').textContent=team?'Contacto del capitán':'Datos de contacto';
  document.querySelectorAll('.specific').forEach(group=>{
   const visible=selected.includes(group.dataset.challenge);
   group.hidden=!visible;
@@ -126,6 +136,10 @@ document.querySelectorAll('[data-pick]').forEach(button=>button.addEventListener
 }));
 form.addEventListener('submit',async event=>{
  event.preventDefault();
+ clearTimeout(receiptTimer);
+ receiptToggle.hidden=true;
+ receiptToggle.setAttribute('aria-expanded','false');
+ receiptToggle.textContent='Ver folios';
  const submit=form.querySelector('button[type=submit]');
  const challenges=selectedChallenges();
  if(!challenges.length){message.className='error';message.textContent='Elige al menos un reto.';challengeInputs[0].focus();return;}
@@ -165,7 +179,13 @@ form.addEventListener('submit',async event=>{
    row.append(name,folio);
    list.append(row);
   }
-  message.replaceChildren(title,detail,list);
+  receipt=[title,detail,list];
+  message.replaceChildren(...receipt);
+  receiptTimer=setTimeout(()=>{
+   message.replaceChildren();
+   message.className='';
+   receiptToggle.hidden=false;
+  },8000);
  }catch(error){
   message.className='error';
   message.textContent=error.message||'No se pudo guardar. Intenta de nuevo.';
@@ -205,17 +225,17 @@ ${admin?'':`<div class="hero"><div class="wrap hero-inner"><div class="hero-cont
 </div>
 <div class="specific signup-context" data-challenge="run" hidden><p class="fee wide">Carrera individual de 12 km a un ritmo de 7:00 min/km o más rápido.</p></div>
 <div class="specific signup-context" data-challenge="bike" hidden><label class="wide">Categoría<select name="category" required disabled><option value="">Selecciona una categoría</option><option>Masculina</option><option>Femenina</option></select></label></div>
-<fieldset class="signup-block"><legend id="principal-legend">Atleta</legend>${existingAthlete('captain')}<div class="new-athlete" data-new="captain"><label>Nombre completo<input name="captain" autocomplete="name" maxlength="100" required></label>${signupPhoto('captain','Foto del atleta o capitán')}</div></fieldset>
+<fieldset class="signup-block"><legend id="principal-legend">Atleta</legend>${existingAthlete('captain')}<label><span data-email="captain">Correo electrónico</span><input name="email" type="email" autocomplete="email" maxlength="254" required></label><div class="new-athlete" data-new="captain"><label>Nombre completo<input name="captain" autocomplete="name" maxlength="100" required></label><label>Teléfono<input name="contact" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required></label>${signupPhoto('captain','Foto del atleta o capitán')}</div></fieldset>
 <div class="specific signup-members" data-challenge="team" hidden>
  ${teamMember('two',2)}
  ${teamMember('three',3)}
 </div>
-<fieldset class="signup-block"><legend id="contact-legend">Datos de contacto</legend><div class="fields"><label data-new="captain">Teléfono<input name="contact" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required></label><label><span data-email="captain">Correo electrónico</span><input name="email" type="email" autocomplete="email" maxlength="254" required></label></div></fieldset>
+
 <div class="specific signup-deposit" data-challenge="team" hidden>
  <div class="wide"><strong>Depósito reembolsable</strong><p>$100 MXN por persona · $300 por tercia. El depósito se devuelve al completar el reto y cada integrante recibe sus calcetas.</p></div>
  <label class="agree wide"><input type="checkbox" name="deposit" required disabled> La tercia acepta las condiciones del depósito.</label>
 </div>
-<p class="photo-note">En Posiciones aparecerá tu primer nombre y la inicial de tu apellido, o el nombre de tu tercia, junto con las fotos del registro. Los datos de contacto quedan en el panel privado.</p><div><button class="primary" type="submit">Guardar inscripción</button></div><div id="message" role="status" aria-live="polite"></div></form></div></section>`}
+<p class="photo-note">En Posiciones aparecerá tu primer nombre y la inicial de tu apellido, o el nombre de tu tercia, junto con las fotos del registro. Los datos de contacto quedan en el panel privado.</p><div><button class="primary" type="submit">Guardar inscripción</button></div><button class="secondary" id="receipt-toggle" type="button" aria-controls="message" aria-expanded="false" hidden>Ver folios</button><div id="message" role="status" aria-live="polite"></div></form></div></section>`}
 ${admin?`<div class="wrap" id="inscritos"><div class="coach-hero"><div><div class="eyebrow">Retos de diciembre 2026</div><h1>Panel del coach</h1><p>Consulta a tus atletas y captura los resultados de cada reto.</p></div></div><div class="coach-panel coach-access" id="coach-access"><form class="coach-login" id="coach-login"><div class="coach-credential"><label for="admin-password">Clave del coach</label><div class="coach-password-field"><input id="admin-password" type="password" autocomplete="current-password" maxlength="128" aria-describedby="coach-password-hint" required><button class="secondary" type="button" id="coach-password-toggle" aria-controls="admin-password">Mostrar contraseña</button><button type="submit" class="primary" id="unlock">Entrar al panel</button></div><p class="coach-password-hint" id="coach-password-hint">Usa la clave configurada para el coach.</p></div></form><p id="coach-access-status" role="status"></p></div><section class="coach-panel" id="coach-workspace" aria-labelledby="coach-workspace-title" hidden><div class="coach-heading"><h2 id="coach-workspace-title" tabindex="-1">Resultados</h2><button type="button" class="secondary" id="coach-logout">Cerrar sesión</button></div><div class="list-controls" id="coach-toolbar"><label>Filtrar por reto<select id="filter"><option value="">Todos los retos</option>${options()}</select></label><button type="button" class="secondary" id="csv" hidden>Descargar CSV</button><button type="button" class="secondary" id="coach-refresh">Actualizar</button><button type="button" class="secondary" id="coach-athletes">Gestionar atletas</button></div><p id="list-status" role="status"></p><p id="result-status" role="status"></p><table class="coach-list" role="table" aria-label="Resultados por atleta o tercia" hidden><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Atleta o tercia</th><th role="columnheader" scope="col">Lugar</th><th role="columnheader" scope="col">Resultado</th><th role="columnheader" scope="col">Acción</th></tr></thead><tbody role="rowgroup"></tbody></table></section><dialog id="result-editor" aria-labelledby="result-title"><form><h2 id="result-title">Capturar resultado</h2><p id="athlete-details"></p><div id="result-fields"></div><div id="athlete-photos"></div><div class="dialog-actions" id="result-actions"><button class="primary" type="submit">Guardar resultado</button><button class="secondary" type="button" data-cancel>Cancelar</button><button class="secondary danger" type="button" data-clear>Borrar resultado</button></div><div id="clear-confirm" hidden><p>¿Borrar el resultado de este reto? La inscripción se conserva.</p><div class="dialog-actions"><button class="secondary danger" type="button" data-confirm-clear>Sí, borrar resultado</button><button class="secondary" type="button" data-keep>Conservar</button></div></div><details class="coach-delete"><summary>Eliminar atleta</summary><label>Selecciona el atleta<select id="delete-athlete-target"></select></label><p>Se eliminarán su perfil y todos sus resultados. Si pertenece a una tercia, se eliminará también la inscripción de esa tercia.</p><label>Escribe ELIMINAR para confirmar<input id="delete-athlete-confirm" autocomplete="off"></label><button class="secondary danger" type="button" id="delete-athlete-submit">Eliminar definitivamente</button><button class="secondary" type="button" id="close-athlete-directory" hidden>Cerrar</button></details><p role="status"></p></form></dialog></div>`:''}</main>
 <footer><div class="wrap">Parabellum · Retos de diciembre 2026</div></footer><script>${admin?adminScript:browser}</script></body></html>`;
 }
