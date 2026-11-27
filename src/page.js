@@ -4,7 +4,7 @@ import {adminScript} from './admin.js';
 const challenges = [
   {id:'winter', title:'Winter Challenge', label:'11 VISITAS', name:'No Days Off!', format:'Individual', rules:'Completa al menos 11 visitas del 7 al 24 de diciembre. Solo cuenta una sesión por día y todas deben ser en Parabellum.', prize:'Playera No Days Off! 2026', icon:'calendar'},
   {id:'team', title:'24/12 Challenge', label:'12 KM / 1,200 BURPEES', name:'Keep Going', format:'Individual o tercia', rules:'Corre 12 km de forma individual a un ritmo máximo de 7:00 min/km, sin tiempo de captura. Puedes correr por tu cuenta o sumarte a una de las dos salidas grupales por confirmar (Alameda Oriente y Reforma, tentativas). En tercia, completen 1,200 burpees en una hora.', prize:'Calcetas KEEP (izq.) / GOING (der.)', icon:'people'},
-  {id:'bike', title:'Bike of Hell', label:'60 SEGUNDOS', name:'Air Bike', format:'Individual', rules:'Registra la mayor cantidad de calorías en un minuto sobre la Air Bike. Categorías masculina y femenina. Según la convocatoria de Parabellum, los therian no participan.' , prize:'Sudadera edición especial', icon:'bolt'}
+  {id:'bike', title:'Bike of Hell', label:'60 SEGUNDOS', name:'Air Bike', format:'Individual', rules:'Tienes 60 segundos en la Air Bike para sumar la mayor cantidad de calorías. Gana la mejor marca de cada categoría: masculina y femenina. Los therian esta vez animan desde la grada.' , prize:'Sudadera edición especial', icon:'bolt'}
 ];
 const icons = {
  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 5 2 2 4-4"/>',
