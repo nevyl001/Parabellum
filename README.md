@@ -40,7 +40,7 @@ Comparte `/posiciones` para consultar cada reto. La tabla se actualiza cada 3 se
 
 ## Contacto y fotos
 
-Ejecuta `supabase/003_contacto_fotos.sql` antes de desplegar el código. Los registros nuevos requieren teléfono y correo de contacto. Las fotos son opcionales y se consultan en el panel del coach. La migración conserva las inscripciones anteriores.
+Ejecuta `supabase/003_contacto_fotos.sql` antes de desplegar el código. Los registros nuevos requieren teléfono y correo de contacto. Los registros nuevos requieren una foto por atleta. En una tercia se requieren tres fotos, una por integrante. La migración conserva las inscripciones anteriores.
 
 ## Privacidad
 

@@ -27,12 +27,13 @@ async function register(request) {
  if(email.length>254||!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email)) return json({error:'Escribe un correo electrónico válido.'},400);
  const photos={};
  const slots=challenge==='team'?['captain','two','three']:['captain'];
- if(input.photos!==undefined){
-  if(!input.photos||typeof input.photos!=='object'||Array.isArray(input.photos)) return json({error:'Fotos inválidas.'},400);
-  for(const [slot,photo] of Object.entries(input.photos)){
-   if(!slots.includes(slot)||typeof photo!=='string'||photo.length>200000||!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(photo)) return json({error:'Revisa las fotos del registro.'},400);
-   photos[slot]=photo;
-  }
+ const requiredPhotos=challenge==='team'?'Adjunta una foto de cada uno de los tres integrantes.':'Adjunta la foto del atleta.';
+ if(!input.photos||typeof input.photos!=='object'||Array.isArray(input.photos)||slots.some(slot=>!Object.hasOwn(input.photos,slot)||!input.photos[slot])){
+  return json({error:requiredPhotos},400);
+ }
+ for(const [slot,photo] of Object.entries(input.photos)){
+  if(!slots.includes(slot)||typeof photo!=='string'||photo.length>200000||!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(photo)) return json({error:'Revisa las fotos del registro.'},400);
+  photos[slot]=photo;
  }
  const id='PB-'+crypto.randomUUID().slice(0,8).toUpperCase();
  const saved=await database('',{method:'POST',body:JSON.stringify({
