@@ -1,7 +1,8 @@
+import {photoScript} from './photo.js';
 import {rowMotion} from './motion.js';
 import {score,ranked,progress} from './ranking.js';
 
-export const adminScript=rowMotion+String.raw`
+export const adminScript=rowMotion+photoScript+String.raw`
 const labels={winter:'Winter Challenge',run:'24/12 · Carrera individual',team:'24/12 · Burpees en tercia',bike:'Bike of Hell'};
 const filter=document.querySelector('#filter');
 const listStatus=document.querySelector('#list-status');
@@ -149,19 +150,61 @@ async function loadPhotos(row){
   if(editing!==row||!editor.open) return;
   container.replaceChildren();
   const names={captain:row.captain,two:row.member_two,three:row.member_three};
-  for(const [slot,source] of Object.entries(photos)){
-   if(typeof source!=='string'||!source.startsWith('data:image/jpeg;base64,')) continue;
+  for(const slot of row.challenge==='team'?['captain','two','three']:['captain']){
+   const source=photos[slot];
    const figure=document.createElement('figure');
-   const image=document.createElement('img');
-   image.src=source;
-   image.alt=names[slot]||'Foto del atleta';
    const caption=document.createElement('figcaption');
-   caption.textContent=image.alt;
-   figure.append(image,caption);
+   caption.textContent=names[slot];
+   if(typeof source==='string'&&source.startsWith('data:image/jpeg;base64,')){
+    const image=document.createElement('img');
+    image.src=source;
+    image.alt=names[slot]||'Foto del atleta';
+    figure.append(image);
+   }
+   const input=document.createElement('input');
+   input.type='file';
+   input.accept='image/jpeg,image/png,image/webp';
+   input.hidden=true;
+   const button=document.createElement('button');
+   button.type='button';
+   button.className='secondary';
+   button.textContent=source?'Cambiar foto':'Agregar foto';
+   button.setAttribute('aria-label',button.textContent+' de '+names[slot]);
+   button.addEventListener('click',()=>input.click());
+   input.addEventListener('change',()=>{
+    const file=input.files[0];
+    input.value='';
+    if(file) changePhoto(row,slot,file);
+   });
+   figure.append(caption,button,input);
    container.append(figure);
   }
  }catch{
   if(editing===row&&editor.open) container.textContent='No se pudieron cargar las fotos.';
+ }
+}
+async function changePhoto(row,slot,file){
+ if(saving) return;
+ saving=true;
+ const status=editor.querySelector('[role=status]');
+ const actions=Array.from(editor.querySelectorAll('button'));
+ actions.forEach(button=>button.disabled=true);
+ status.textContent='Guardando foto…';
+ try{
+  const photo=await compressPhoto(file);
+  const response=await fetch('/api/registrations?photos',{method:'PATCH',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({id:row.id,slot,photo,revision:row.result_revision})});
+  if(response.status===401){showAccess('Tu sesión terminó. Ingresa la clave del coach.');return;}
+  const data=await response.json();
+  if(!response.ok) throw Error(data.error);
+  row.result_revision=data.result_revision;
+  await loadPhotos(row);
+  sync?.postMessage(row.challenge);
+  if(editor.open) status.textContent='Foto actualizada.';
+ }catch(error){status.textContent=error.message;}
+ finally{
+  saving=false;
+  actions.forEach(button=>button.disabled=false);
  }
 }
 async function saveResult(clear){

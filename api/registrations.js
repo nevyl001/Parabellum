@@ -4,6 +4,9 @@ import {database,listRegistrations,databaseIssue} from '../src/database.js';
 function json(data,status=200) {
  return Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 }
+function validPhoto(photo) {
+ return typeof photo==='string'&&photo.length<=200000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(photo);
+}
 async function register(request) {
  const url=new URL(request.url);
  const origin=request.headers.get('Origin');
@@ -32,7 +35,7 @@ async function register(request) {
   return json({error:requiredPhotos},400);
  }
  for(const [slot,photo] of Object.entries(input.photos)){
-  if(!slots.includes(slot)||typeof photo!=='string'||photo.length>200000||!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(photo)) return json({error:'Revisa las fotos del registro.'},400);
+  if(!slots.includes(slot)||!validPhoto(photo)) return json({error:'Revisa las fotos del registro.'},400);
   photos[slot]=photo;
  }
  const id='PB-'+crypto.randomUUID().slice(0,8).toUpperCase();
@@ -45,6 +48,26 @@ async function register(request) {
   throw Error('Supabase insert failed: '+saved.status+' ('+(error.code||'no code')+')');
  }
  return json({id},201);
+}
+async function replacePhoto(request) {
+ let body;
+ try{body=await request.json();}catch{return json({error:'Datos inválidos.'},400);}
+ const {id,slot,photo,revision}=body||{};
+ if(!/^PB-[0-9A-F]{8}$/.test(id)||!Number.isInteger(revision)||revision<0||revision>=2147483647||
+    !['captain','two','three'].includes(slot)||!validPhoto(photo)){
+  return json({error:'Revisa la foto y el integrante.'},400);
+ }
+ const [row]=await listRegistrations('challenge,photos,result_revision',{id:'eq.'+id});
+ if(!row) return json({error:'Inscripción no encontrada.'},404);
+ if(row.challenge!=='team'&&slot!=='captain') return json({error:'El atleta ya tiene asignado su espacio de foto.'},400);
+ if(row.result_revision!==revision) return json({error:'Este registro cambió. Actualiza la lista y vuelve a intentar.'},409);
+ const filters=new URLSearchParams({id:'eq.'+id,result_revision:'eq.'+revision,select:'result_revision'});
+ const response=await database('?'+filters,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({
+  photos:{...row.photos,[slot]:photo},result_revision:revision+1
+ })});
+ const [updated]=await response.json();
+ if(!updated) return json({error:'Este registro cambió. Actualiza la lista y vuelve a intentar.'},409);
+ return json(updated);
 }
 async function saveResult(request) {
  let body;
@@ -82,7 +105,10 @@ export default {
   try {
    if(request.method==='POST') return await register(request);
    if(['GET','PATCH'].includes(request.method)&&!adminAuthorized(request)) return json({error:'Acceso restringido.'},401);
-   if(request.method==='PATCH') return sameOrigin(request)?await saveResult(request):json({error:'Solicitud no autorizada.'},403);
+   if(request.method==='PATCH'){
+    if(!sameOrigin(request)) return json({error:'Solicitud no autorizada.'},403);
+    return new URL(request.url).searchParams.has('photos')?await replacePhoto(request):await saveResult(request);
+   }
    if(request.method==='GET') {
     const photoId=new URL(request.url).searchParams.get('photos');
     if(photoId!==null){

@@ -49,3 +49,5 @@ La clasificación pública muestra el primer nombre y la inicial del último ape
 ## 24/12 Challenge
 
 Si la tabla ya existe, ejecuta `supabase/004_carrera_individual.sql` antes de desplegar. Habilita las inscripciones individuales de 12 km y conserva los registros de tercias. El coach valida la carrera sin ordenar por tiempo y captura los burpees de las tercias en una clasificación separada.
+
+Para habilitar **Cambiar foto** en el coach, ejecuta `supabase/005_edicion_fotos_coach.sql` antes de desplegar.

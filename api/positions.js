@@ -53,7 +53,7 @@ export default {
   if(!['winter','run','team','bike'].includes(challenge)) return json({error:'Selecciona un reto.'},400);
   try{
    const imagesKey=key?photoKey(key):null;
-   const rows=await listRegistrations('id,challenge,captain,team,category,visits,calories,burpees,runners',{challenge:'eq.'+challenge});
+   const rows=await listRegistrations('id,challenge,captain,team,category,visits,calories,burpees,runners,result_revision',{challenge:'eq.'+challenge});
    const anonymous=rows.map(row=>{
     const {captain,team,...fields}=row;
     const entry={...fields,...publicAlias(row,key),photo:photoToken(row.id,imagesKey)};
@@ -61,7 +61,7 @@ export default {
     return entry;
    });
    return json(ranked(anonymous,challenge).map(({row,place})=>({
-    id:row.id,name:row.name,photo:row.photo,place,category:row.category,result:progress(row),
+    id:row.id,name:row.name,photo:row.photo,photoRevision:row.result_revision,place,category:row.category,result:progress(row),
     ...(challenge==='winter'?{visitDays:row.visits}:{ })
    })));
   }catch(error){

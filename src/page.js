@@ -1,3 +1,4 @@
+import {photoScript} from './photo.js';
 import {positionsScript} from './positions.js';
 import {adminScript} from './admin.js';
 
@@ -79,9 +80,9 @@ const adminStyles=`
 
 dialog{width:min(530px,calc(100% - 30px));border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--white);padding:22px}dialog::backdrop{background:#000a}
 .visit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}.visit-grid label{display:flex;align-items:center;gap:5px}.visit-grid input{width:16px;min-height:16px;accent-color:var(--accent)}
-#athlete-photos{display:flex;flex-wrap:wrap;gap:10px}#athlete-photos figure{margin:0;max-width:110px}#athlete-photos img{width:100px;height:100px;object-fit:cover;border-radius:5px}#result-fields{display:grid;gap:12px}.dialog-actions{display:flex;flex-wrap:wrap;gap:10px}fieldset{border:1px solid var(--line);border-radius:5px;padding:12px}
+#athlete-photos{display:flex;flex-wrap:wrap;gap:10px}#athlete-photos figure{margin:0;width:110px;display:grid;gap:5px;align-content:start}#athlete-photos button{min-height:38px;padding:5px;font-size:.78rem}#athlete-photos figcaption{font-size:.8rem;overflow-wrap:anywhere}#athlete-photos img{width:100px;height:120px;object-fit:cover;border-radius:5px}#result-fields{display:grid;gap:12px}.dialog-actions{display:flex;flex-wrap:wrap;gap:10px}fieldset{border:1px solid var(--line);border-radius:5px;padding:12px}
 `;
-const browser = String.raw`
+const browser = photoScript+String.raw`
 const form=document.querySelector('form');
 const challenge=form.elements.challenge;
 const message=document.querySelector('#message');
@@ -108,28 +109,6 @@ document.querySelectorAll('[data-pick]').forEach(button=>button.addEventListener
  document.querySelector('#inscripcion').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
  challenge.focus({preventScroll:true});
 }));
-async function compressPhoto(file){
- if(file.size>12*1024*1024) throw Error('Elige fotos de hasta 12 MB.');
- const url=URL.createObjectURL(file);
- try{
-  const image=new Image();
-  image.src=url;
-  await image.decode();
-  const scale=Math.min(1,720/Math.max(image.naturalWidth,image.naturalHeight));
-  const canvas=document.createElement('canvas');
-  canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
-  canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
-  const context=canvas.getContext('2d',{alpha:false});
-  context.drawImage(image,0,0,canvas.width,canvas.height);
-  for(const quality of [.82,.65,.45,.25]){
-   const photo=canvas.toDataURL('image/jpeg',quality);
-   if(photo.length<=200000) return photo;
-  }
-  throw Error('No se pudo comprimir la foto.');
- }catch{
-  throw Error('No se pudo procesar la foto. Usa una imagen JPG, PNG o WebP de hasta 12 MB.');
- }finally{URL.revokeObjectURL(url);}
-}
 form.addEventListener('submit',async event=>{
  event.preventDefault();
  const submit=form.querySelector('button[type=submit]');
