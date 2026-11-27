@@ -22,18 +22,15 @@ button,input,select{font:inherit}
 header{border-bottom:1px solid var(--line);background:#0a0a0c}
 nav,.footer-inner{display:flex;align-items:center;justify-content:space-between;gap:16px}
 nav{min-height:74px}
-.brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.12em;font-size:.87rem}
-.brand::before{content:"";width:8px;height:24px;background:var(--action);transform:skew(-14deg)}
+.brand{display:inline-flex;align-items:center;padding:4px 0;color:var(--white)}
+.brand-logo{display:block;width:118px;height:72px;background:currentColor;mask-image:url("/parabellum-lifting-club.jpg");mask-mode:luminance;mask-repeat:no-repeat;mask-size:100% auto;mask-position:center 62%}
 .nav-links,.hero-actions{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
 .navlink{font-size:.88rem;font-weight:800;color:var(--muted);transition:color .2s}
 .navlink:hover{color:var(--white)}
 .hero{overflow:hidden;border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 72% 43%,#321217 0%,#100a0d 43%,var(--bg) 73%)}
-.hero-inner{display:grid;grid-template-columns:1fr 1fr;align-items:center;min-height:540px;padding-block:52px;position:relative;isolation:isolate}
+.hero-inner{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;min-height:500px;padding-block:52px;position:relative;isolation:isolate}
 .hero-inner::after{content:"";position:absolute;inset:0 -20vw 0 35%;z-index:-1;opacity:.18;background:repeating-linear-gradient(126deg,transparent 0 48px,#9c333e 49px 50px);mask-image:linear-gradient(90deg,transparent,#000 70%);pointer-events:none}
 .hero-content{position:relative;z-index:1;animation:enter .65s ease-out both}
-.hero-art{position:relative;margin:0;isolation:isolate}
-.hero-art::before{content:"";position:absolute;inset:7% 0;z-index:-1;background:#b52535;filter:blur(75px);opacity:.2;border-radius:50%;animation:glow 8s ease-in-out infinite alternate}
-.hero-art img{width:100%;height:auto;display:block;mix-blend-mode:screen;animation:logo-in 1s cubic-bezier(.2,.7,.3,1) both}
 .eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--accent);letter-spacing:.2em;font-weight:800;font-size:.82rem;text-transform:uppercase}
 .eyebrow::before{content:"";height:1px;width:28px;background:currentColor}
 .hero h1{font:900 clamp(4.5rem,9vw,9rem)/.76 var(--heading);margin:22px 0 23px;text-transform:uppercase;letter-spacing:-.02em}
@@ -88,9 +85,7 @@ th{color:var(--muted);background:#222127}
 tbody tr:hover{background:#211b20}
 footer{color:var(--muted);border-top:1px solid var(--line);padding:22px 0;font-size:.88rem}
 @keyframes enter{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
-@keyframes logo-in{from{opacity:0;scale:.97;translate:0 12px}to{opacity:1;scale:1;translate:0 0}}
-@keyframes glow{from{opacity:.15;scale:.88}to{opacity:.32;scale:1.05}}
 @media(max-width:940px){.hero-inner{min-height:465px}.grid{gap:10px}.card{padding:17px}.form-layout{gap:22px}}
-@media(max-width:740px){.wrap{width:calc(100% - 36px)}.hero-inner{grid-template-columns:1fr;min-height:auto;padding-block:38px 8px}.hero-art{width:min(87%,390px);margin:-5px auto 0}.grid,.form-layout{grid-template-columns:1fr}.card{padding:22px}main section{padding:43px 0}.form-layout>form{padding:18px}}
-@media(max-width:390px){.wrap{width:calc(100% - 28px)}.fields,.specific{grid-template-columns:1fr}.nav-links{gap:10px}.hero h1{font-size:clamp(3.5rem,18vw,4.5rem)}.brand{letter-spacing:.04em}}
+@media(max-width:740px){.wrap{width:calc(100% - 36px)}.hero-inner{grid-template-columns:1fr;min-height:auto;padding-block:48px}.grid,.form-layout{grid-template-columns:1fr}.card{padding:22px}main section{padding:43px 0}.form-layout>form{padding:18px}}
+@media(max-width:390px){.wrap{width:calc(100% - 28px)}.fields,.specific{grid-template-columns:1fr}.nav-links{gap:10px}.hero h1{font-size:clamp(3.5rem,18vw,4.5rem)}.brand-logo{width:96px;height:56px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
