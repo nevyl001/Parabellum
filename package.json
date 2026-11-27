@@ -1,0 +1,6 @@
+{
+  "name": "parabellum-retos-diciembre",
+  "private": true,
+  "type": "module",
+  "scripts": {"build": "node src/build.js"}
+}
