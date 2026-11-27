@@ -14,6 +14,26 @@ function element(tag,className,text){
  if(text!==undefined) node.textContent=text;
  return node;
 }
+function portrait(row){
+ const team=challenge.value==='team';
+ const frame=element('div','standing-portrait'+(team?' standing-team-portrait':''));
+ const fallback=element('span','standing-portrait-fallback',team?'Tercia':'Atleta');
+ fallback.setAttribute('aria-hidden','true');
+ const photos=element('div','standing-portrait-photos');
+ if(row.photo){
+  for(const slot of team?['captain','two','three']:['captain']){
+   const img=document.createElement('img');
+   img.alt='';
+   img.loading='lazy';
+   img.decoding='async';
+   img.addEventListener('error',()=>img.remove());
+   img.src='/api/positions?photo='+encodeURIComponent(row.photo)+'&slot='+slot;
+   photos.append(img);
+  }
+ }
+ frame.append(fallback,photos);
+ return frame;
+}
 function winterProgress(days){
  const history=element('div','standing-history');
  const title=element('div','standing-history-title');
@@ -51,13 +71,15 @@ function section(rows,category){
  for(const row of rows){
   const card=element('li','standing-card'+(row.place===1?' standing-card-leader':''));
   card.dataset.entry=row.id;
+  const content=element('div','standing-card-content');
   const header=element('div','standing-card-head');
   const place=element('span','standing-place'+(row.place===1?' standing-leader':''),typeof row.place==='number'?'#'+row.place:'—');
   place.setAttribute('aria-label',typeof row.place==='number'?'Lugar '+row.place:'Sin posición');
   header.append(place,element('h3','standing-alias',row.name));
   if(!winter) header.append(element('strong','standing-result',row.result));
-  card.append(header);
-  if(winter) card.append(winterProgress(Array.isArray(row.visitDays)?row.visitDays:[]));
+  content.append(header);
+  if(winter) content.append(winterProgress(Array.isArray(row.visitDays)?row.visitDays:[]));
+  card.append(portrait(row),content);
   list.append(card);
  }
  section.append(list);
@@ -72,7 +94,7 @@ async function refresh(){
   if(!response.ok) throw Error('No se pudieron cargar las posiciones.');
   const rows=await response.json();
   if(current.signal.aborted) return;
-  const snapshot=challenge.value+JSON.stringify(rows);
+  const snapshot=challenge.value+JSON.stringify(rows, (key,value)=>key==='photo'?undefined:value);
   if(snapshot!==lastView){
    const previous=rowPositions(standings);
    lastView=snapshot;
