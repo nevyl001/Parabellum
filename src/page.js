@@ -86,6 +86,9 @@ const form=document.querySelector('form');
 const challenge=form.elements.challenge;
 const message=document.querySelector('#message');
 function showFields(){
+ const team=challenge.value==='team';
+ document.querySelector('#principal-legend').textContent=team?'Capitán · Integrante 1':'Atleta';
+ document.querySelector('#contact-legend').textContent=team?'Contacto del capitán':'Datos de contacto';
  document.querySelectorAll('.specific').forEach(group=>{
   const visible=group.dataset.challenge===challenge.value;
   group.hidden=!visible;
@@ -93,6 +96,12 @@ function showFields(){
  });
 }
 challenge.addEventListener('change',showFields);
+const photoInputs=form.querySelectorAll('.signup-photo input');
+function syncPhotoLabel(input){
+ const file=input.files[0];
+ input.closest('.signup-photo').querySelector('[data-photo-label]').textContent=file?file.name:'Añadir foto';
+}
+photoInputs.forEach(input=>input.addEventListener('change',()=>syncPhotoLabel(input)));
 document.querySelectorAll('[data-pick]').forEach(button=>button.addEventListener('click',()=>{
  challenge.value=button.dataset.pick;
  showFields();
@@ -140,6 +149,7 @@ form.addEventListener('submit',async event=>{
   const data=await response.json();
   if(!response.ok)throw Error(data.error+(data.code?' Referencia: '+data.code:''));
   form.reset();
+  photoInputs.forEach(syncPhotoLabel);
   showFields();
   message.className='success';
   message.textContent='Inscripción guardada. Folio '+data.id+'.';
@@ -155,6 +165,12 @@ showFields();
 function options() {
  return challenges.map(challenge=>challenge.id==='team'?'<optgroup label="24/12 Challenge"><option value="run">24/12 · Carrera individual</option><option value="team">24/12 · Burpees en tercia</option></optgroup>':'<option value="'+challenge.id+'">'+challenge.title+'</option>').join('');
 }
+function signupPhoto(slot,label){
+ return `<label class="signup-photo"><span class="signup-photo-control"><input name="photo_${slot}" type="file" accept="image/jpeg,image/png,image/webp" aria-label="${label}" ${slot==='captain'?'':'disabled'}><span class="signup-photo-icon" aria-hidden="true">+</span><span data-photo-label>Añadir foto</span></span><small>Opcional</small></label>`;
+}
+function teamMember(slot,index){
+ return `<fieldset class="signup-block"><legend>Integrante ${index}</legend><label>Nombre completo<input name="member_${slot}" maxlength="100" required disabled></label>${signupPhoto(slot,'Foto opcional del integrante '+index)}</fieldset>`;
+}
 export function page(admin=false) {
  return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${admin?'<meta name="robots" content="noindex">':''}<meta name="description" content="Registro oficial de los retos de diciembre en Parabellum."><title>${admin?'Panel del coach':'Retos de diciembre'} | Parabellum</title><link rel="stylesheet" href="/theme.css">${admin?'<style>'+adminStyles+'</style>':''}</head><body>
 <header><nav class="wrap"><a class="brand" href="/" aria-label="Parabellum Lifting Club · Inicio"><span class="brand-logo" aria-hidden="true"></span></a>${admin?'<a class="navlink" href="/">Formulario público</a>':'<div class="nav-links"><a class="navlink" href="#inscripcion">Inscripción</a><a class="navlink" href="/posiciones">Posiciones</a></div>'}</nav></header>
@@ -163,9 +179,21 @@ ${admin?'':`<div class="hero"><div class="wrap hero-inner"><div class="hero-cont
 <article class="card"><div class="card-top">${icon(c.icon)}<span class="metric">${c.label}</span></div><h3>${c.title}</h3><span class="format">${c.name} · ${c.format}</span><p>${c.rules}</p><div class="prize">Premio · ${c.prize}</div><div class="challenge-actions">${c.id==='team'?'<button type="button" data-pick="run">Carrera individual</button><button type="button" data-pick="team">Burpees en tercia</button>':'<button type="button" data-pick="'+c.id+'">Registrar atleta</button>'}</div></article>`).join('')}</div></section>
 <section id="inscripcion" class="registration"><div class="wrap form-layout"><aside><h2>Inscripción</h2><p>Captura los datos del atleta o de los tres integrantes del equipo.</p></aside><form>
 <label>Reto<select name="challenge" required><option value="">Selecciona un reto</option>${options()}</select></label>
-<div class="fields"><label>Nombre completo del atleta o capitán<input name="captain" maxlength="100" required></label><label>Teléfono de contacto<input name="contact" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required></label><label>Correo electrónico de contacto<input name="email" type="email" autocomplete="email" maxlength="254" required></label><label>Foto del atleta o capitán (opcional)<input name="photo_captain" type="file" accept="image/jpeg,image/png,image/webp"></label></div>
-<div class="specific" data-challenge="run" hidden><p class="fee wide">Carrera individual de 12 km a un ritmo de 7:00 min/km o más rápido.</p></div><div class="specific" data-challenge="team" hidden><label class="wide">Nombre de la tercia<input name="team" maxlength="100" required disabled></label><label>Nombre completo del integrante 2<input name="member_two" maxlength="100" required disabled></label><label>Nombre completo del integrante 3<input name="member_three" maxlength="100" required disabled></label><label>Foto del integrante 2 (opcional)<input name="photo_two" type="file" accept="image/jpeg,image/png,image/webp" disabled></label><label>Foto del integrante 3 (opcional)<input name="photo_three" type="file" accept="image/jpeg,image/png,image/webp" disabled></label><p class="fee wide">$100 MXN por persona ($300 por tercia). El depósito se devuelve al completar el reto y cada integrante recibe sus calcetas.</p><label class="agree wide"><input type="checkbox" name="deposit" required disabled> La tercia acepta las condiciones del depósito.</label></div>
-<div class="specific" data-challenge="bike" hidden><label class="wide">Categoría<select name="category" required disabled><option value="">Selecciona una categoría</option><option>Masculina</option><option>Femenina</option></select></label></div>
+<div class="specific signup-context" data-challenge="team" hidden>
+ <label class="wide">Nombre de la tercia<input name="team" maxlength="100" required disabled></label>
+</div>
+<div class="specific signup-context" data-challenge="run" hidden><p class="fee wide">Carrera individual de 12 km a un ritmo de 7:00 min/km o más rápido.</p></div>
+<div class="specific signup-context" data-challenge="bike" hidden><label class="wide">Categoría<select name="category" required disabled><option value="">Selecciona una categoría</option><option>Masculina</option><option>Femenina</option></select></label></div>
+<fieldset class="signup-block"><legend id="principal-legend">Atleta</legend><label>Nombre completo<input name="captain" autocomplete="name" maxlength="100" required></label>${signupPhoto('captain','Foto opcional del atleta o capitán')}</fieldset>
+<div class="specific signup-members" data-challenge="team" hidden>
+ ${teamMember('two',2)}
+ ${teamMember('three',3)}
+</div>
+<fieldset class="signup-block"><legend id="contact-legend">Datos de contacto</legend><div class="fields"><label>Teléfono<input name="contact" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required></label><label>Correo electrónico<input name="email" type="email" autocomplete="email" maxlength="254" required></label></div></fieldset>
+<div class="specific signup-deposit" data-challenge="team" hidden>
+ <div class="wide"><strong>Depósito reembolsable</strong><p>$100 MXN por persona · $300 por tercia. El depósito se devuelve al completar el reto y cada integrante recibe sus calcetas.</p></div>
+ <label class="agree wide"><input type="checkbox" name="deposit" required disabled> La tercia acepta las condiciones del depósito.</label>
+</div>
 <p class="photo-note">En Posiciones aparecerá tu primer nombre y la inicial de tu apellido, o el nombre de tu tercia, junto con las fotos que adjuntes. Los datos de contacto quedan en el panel privado.</p><div><button class="primary" type="submit">Guardar inscripción</button></div><p id="message" role="status" aria-live="polite"></p></form></div></section>`}
 ${admin?`<div class="wrap" id="inscritos"><div class="coach-hero"><div><div class="eyebrow">Retos de diciembre 2026</div><h1>Panel del coach</h1><p>Consulta a tus atletas y captura los resultados de cada reto.</p></div></div><div class="coach-panel coach-access" id="coach-access"><form class="coach-login" id="coach-login"><div class="coach-credential"><label for="admin-password">Clave del coach</label><div class="coach-password-field"><input id="admin-password" type="password" autocomplete="current-password" maxlength="128" aria-describedby="coach-password-hint" required><button class="secondary" type="button" id="coach-password-toggle" aria-controls="admin-password">Mostrar contraseña</button><button type="submit" class="primary" id="unlock">Entrar al panel</button></div><p class="coach-password-hint" id="coach-password-hint">Usa la clave configurada para el coach.</p></div></form><p id="coach-access-status" role="status"></p></div><section class="coach-panel" id="coach-workspace" aria-labelledby="coach-workspace-title" hidden><div class="coach-heading"><h2 id="coach-workspace-title" tabindex="-1">Resultados</h2><button type="button" class="secondary" id="coach-logout">Cerrar sesión</button></div><div class="list-controls" id="coach-toolbar"><label>Filtrar por reto<select id="filter"><option value="">Todos los retos</option>${options()}</select></label><button type="button" class="secondary" id="csv" hidden>Descargar CSV</button><button type="button" class="secondary" id="coach-refresh">Actualizar</button></div><p id="list-status" role="status"></p><p id="result-status" role="status"></p><table class="coach-list" role="table" aria-label="Resultados por atleta o tercia" hidden><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Atleta o tercia</th><th role="columnheader" scope="col">Lugar</th><th role="columnheader" scope="col">Resultado</th><th role="columnheader" scope="col">Acción</th></tr></thead><tbody role="rowgroup"></tbody></table></section><dialog id="result-editor" aria-labelledby="result-title"><form><h2 id="result-title">Capturar resultado</h2><p id="athlete-details"></p><div id="result-fields"></div><div id="athlete-photos"></div><div class="dialog-actions"><button class="primary" type="submit">Guardar resultado</button><button class="secondary" type="button" data-cancel>Cancelar</button><button class="secondary danger" type="button" data-clear>Borrar resultado</button></div><div id="clear-confirm" hidden><p>¿Borrar el resultado de este reto? La inscripción se conserva.</p><div class="dialog-actions"><button class="secondary danger" type="button" data-confirm-clear>Sí, borrar resultado</button><button class="secondary" type="button" data-keep>Conservar</button></div></div><p role="status"></p></form></dialog></div>`:''}</main>
 <footer><div class="wrap">Parabellum · Retos de diciembre 2026</div></footer><script>${admin?adminScript:browser}</script></body></html>`;
