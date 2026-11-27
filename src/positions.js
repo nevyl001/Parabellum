@@ -8,30 +8,59 @@ let pending;
 let lastView='';
 const sync=typeof BroadcastChannel==='function'?new BroadcastChannel('parabellum-resultados'):null;
 
+function element(tag,className,text){
+ const node=document.createElement(tag);
+ node.className=className;
+ if(text!==undefined) node.textContent=text;
+ return node;
+}
+function winterProgress(days){
+ const history=element('div','standing-history');
+ const title=element('div','standing-history-title');
+ title.append(element('span','',days.length===1?'1 visita registrada':days.length+' visitas registradas'),
+  element('span','',days.length>=11?'Meta cumplida':days.length+' de 11'));
+ const meter=element('progress','standing-meter');
+ meter.max=11;
+ meter.value=Math.min(days.length,11);
+ meter.setAttribute('aria-label','Avance de visitas');
+ history.append(title,meter);
+ if(days.length){
+  const dates=element('ul','standing-dates');
+  dates.setAttribute('aria-label','Días de visita');
+  for(const day of days){
+   const item=document.createElement('li');
+   const date=element('time','',Number(day.slice(-2))+' dic.');
+   date.dateTime=day;
+   item.append(date);
+   dates.append(item);
+  }
+  history.append(dates);
+ }
+ return history;
+}
 function section(rows,category){
- const section=document.createElement('section');
- const heading=document.createElement('h2');
- heading.textContent=category;
- const table=document.createElement('table');
- table.innerHTML='<thead><tr><th scope="col">Lugar</th><th scope="col"></th><th scope="col">Resultado</th></tr></thead><tbody></tbody>';
- table.tHead.rows[0].cells[1].textContent=challenge.value==='team'?'Tercia':'Atleta';
- section.append(heading,table);
- for(const row of rows){
-  const tr=table.tBodies[0].insertRow();
-  tr.dataset.entry=row.id;
-  const place=document.createElement('span');
-  place.className='standing-place'+(row.place===1?' standing-leader':'');
-  place.textContent=typeof row.place==='number'?'#'+row.place:'—';
-  tr.insertCell().append(place);
-  tr.insertCell().textContent=row.name;
-  tr.insertCell().textContent=row.result;
- }
+ const section=element('section','standing-group');
+ const heading=element('h2','',category);
+ section.append(heading);
  if(!rows.length){
-  table.hidden=true;
-  const empty=document.createElement('p');
-  empty.textContent='Todavía no hay inscripciones.';
-  section.append(empty);
+  section.append(element('p','standing-empty','Todavía no hay inscripciones.'));
+  return section;
  }
+ const list=element('ul','standing-list');
+ const winter=challenge.value==='winter';
+ for(const row of rows){
+  const card=element('li','standing-card'+(row.place===1?' standing-card-leader':''));
+  card.dataset.entry=row.id;
+  const header=element('div','standing-card-head');
+  const place=element('span','standing-place'+(row.place===1?' standing-leader':''),typeof row.place==='number'?'#'+row.place:'—');
+  place.setAttribute('aria-label',typeof row.place==='number'?'Lugar '+row.place:'Sin posición');
+  header.append(place,element('h3','standing-alias',row.name));
+  if(!winter) header.append(element('strong','standing-result',row.result));
+  card.append(header);
+  if(winter) card.append(winterProgress(Array.isArray(row.visitDays)?row.visitDays:[]));
+  list.append(card);
+ }
+ section.append(list);
  return section;
 }
 async function refresh(){

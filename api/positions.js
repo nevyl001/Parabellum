@@ -18,9 +18,14 @@ export default {
   try{
    const key=process.env.SUPABASE_SECRET_KEY?.trim();
    const rows=await listRegistrations('id,challenge,category,visits,calories,burpees,runners',{challenge:'eq.'+challenge});
-   const anonymous=rows.map(row=>({...row,...publicAlias(row,key)}));
+   const anonymous=rows.map(row=>{
+    const entry={...row,...publicAlias(row,key)};
+    if(challenge==='winter') entry.visits=[...new Set(row.visits.filter(day=>/^2026-12-(0[7-9]|1[0-9]|2[0-4])$/.test(day)))].sort();
+    return entry;
+   });
    return json(ranked(anonymous,challenge).map(({row,place})=>({
-    id:row.id,name:row.name,place,category:row.category,result:progress(row)
+    id:row.id,name:row.name,place,category:row.category,result:progress(row),
+    ...(challenge==='winter'?{visitDays:row.visits}:{ })
    })));
   }catch(error){
    databaseIssue(error);
