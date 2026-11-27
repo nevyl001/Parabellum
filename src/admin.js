@@ -10,6 +10,8 @@ const csv=document.querySelector('#csv');
 const editor=document.querySelector('#result-editor');
 const resultForm=editor.querySelector('form');
 const password=document.querySelector('#admin-password');
+const passwordToggle=document.querySelector('#coach-password-toggle');
+let credential='';
 const unlock=document.querySelector('#unlock');
 const toolbar=document.querySelector('#coach-toolbar');
 let entries=[];
@@ -38,7 +40,7 @@ function render(){
  }));
 }
 function headers(){
- return {Authorization:'Bearer '+password.value};
+ return {Authorization:'Bearer '+credential};
 }
 async function load(){
  unlock.disabled=true;
@@ -48,9 +50,11 @@ async function load(){
   if(response.status===401) throw Error('Verifica la clave de administración.');
   if(!response.ok){const data=await response.json();throw Error('No se pudo cargar la lista.'+(data.code?' Referencia: '+data.code:''));}
   entries=await response.json();
+  password.value='';
   toolbar.hidden=false;
   render();
  }catch(error){
+  credential='';
   entries=[];
   toolbar.hidden=true;
   table.hidden=true;
@@ -132,7 +136,17 @@ resultForm.addEventListener('submit',async event=>{
 });
 editor.querySelector('[data-cancel]').addEventListener('click',()=>editor.close());
 filter.addEventListener('change',render);
-document.querySelector('#coach-login').addEventListener('submit',event=>{event.preventDefault();load();});
+function showPassword(show){
+ password.type=show?'text':'password';
+ passwordToggle.textContent=show?'Ocultar contraseña':'Mostrar contraseña';
+}
+passwordToggle.addEventListener('click',()=>showPassword(password.type==='password'));
+document.querySelector('#coach-login').addEventListener('submit',event=>{
+ event.preventDefault();
+ showPassword(false);
+ credential=password.value;
+ load();
+});
 csv.addEventListener('click',()=>{
  const lines=[['Lugar','Reto','Atleta o capitán','Categoría','Resultado','Folio','Teléfono','Correo','Tercia e integrantes'],...ranked(entries,filter.value).map(rowValues)];
  const quote=value=>'"'+(/^[=+@-]/.test(value)?"'":"")+value.replaceAll('"','""')+'"';
