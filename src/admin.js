@@ -31,7 +31,7 @@ function render(){
   const button=document.createElement('button');
   button.type='button';
   button.className='secondary';
-  button.textContent='Capturar';
+  button.textContent=entry.row.result_revision>0?'Editar resultado':'Capturar resultado';
   button.addEventListener('click',()=>openResult(entry.row));
   tr.insertCell().append(button);
   return tr;
@@ -60,7 +60,7 @@ async function load(){
 }
 function openResult(row){
  editing=row;
- editor.querySelector('h2').textContent=row.team||row.captain;
+ editor.querySelector('h2').textContent=(row.result_revision>0?'Editar · ':'Capturar · ')+(row.team||row.captain);
  const fields=editor.querySelector('#result-fields');
  if(row.challenge==='winter'){
   fields.innerHTML='<fieldset><legend>Visitas en Parabellum · diciembre</legend><div class="visit-grid">'+Array.from({length:18},(_,i)=>{
@@ -126,7 +126,7 @@ resultForm.addEventListener('submit',async event=>{
   if(row) Object.assign(row,data);
   render();
   editor.close();
-  resultStatus.textContent='Resultado guardado. Clasificación actualizada.';
+  resultStatus.textContent=revision>0?'Resultado corregido. Clasificación actualizada.':'Resultado guardado. Clasificación actualizada.';
  }catch(error){status.textContent=error.message;}
  finally{button.disabled=false;}
 });
