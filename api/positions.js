@@ -62,6 +62,7 @@ export default {
    });
    return json(ranked(anonymous,challenge).map(({row,place})=>({
     id:row.id,name:row.name,photo:row.photo,photoRevision:row.result_revision,place,category:row.category,result:progress(row),
+    score:challenge==='run'?row.runners:challenge==='team'?row.burpees:challenge==='bike'?row.calories:row.visits.length,
     ...(challenge==='winter'?{visitDays:row.visits}:{ })
    })));
   }catch(error){

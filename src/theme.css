@@ -241,3 +241,14 @@ input:focus,select:focus{border-color:var(--accent);transition:border-color .22s
 .registration-receipt ul{list-style:none;margin:0;padding:0;}
 .registration-receipt li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45rem 1rem;padding:.75rem 0;border-top:1px solid var(--line);}
 .registration-receipt code{padding:.2rem .55rem;border:1px solid var(--line);border-radius:6px;background:#111114;color:#f3dce3;overflow-wrap:anywhere;}
+
+.new-athlete{display:grid;gap:10px;min-width:0}
+.signup-block .existing-athlete:not([hidden]){display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#211d24}
+.existing-athlete input{width:18px;min-height:18px;accent-color:var(--accent)}
+
+.standing-intro{display:grid;gap:.45rem;margin:0 0 clamp(1.25rem,3vw,2rem);padding:clamp(1rem,3vw,1.75rem);border:1px solid var(--line);border-inline-start:3px solid var(--accent);border-radius:0 14px 14px 0;background:linear-gradient(105deg,#25171c,#151417 72%)}
+.standing-intro p,.standing-encouragement{margin:0}
+.standing-intro-title{font-size:clamp(1.25rem,4vw,2rem);font-weight:800;line-height:1.14;letter-spacing:-.035em;text-wrap:balance}
+.standing-intro-detail,.standing-encouragement{color:var(--muted);line-height:1.45}
+.standing-encouragement{font-size:.875rem;margin-block-start:.4rem}
+@media(prefers-reduced-motion:no-preference){.standing-intro{animation:enter .35s ease-out both}}

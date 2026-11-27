@@ -97,7 +97,19 @@ function showFields(){
   group.hidden=!visible;
   group.querySelectorAll('input,select').forEach(field=>field.disabled=!visible);
  });
+ form.querySelectorAll('[data-existing]').forEach(toggle=>{
+  const active=team&&toggle.checked;
+  toggle.disabled=!team;
+  toggle.closest('label').hidden=!team;
+  const slot=toggle.dataset.existing;
+  form.querySelectorAll('[data-new="'+slot+'"]').forEach(group=>{
+   group.hidden=active;
+   group.querySelectorAll('input').forEach(input=>input.disabled=active||(!team&&slot!=='captain'));
+  });
+  form.querySelector('[data-email="'+slot+'"]').textContent=active?'Correo con el que te registraste':'Correo electrónico';
+ });
 }
+form.querySelectorAll('[data-existing]').forEach(toggle=>toggle.addEventListener('change',showFields));
 challengeInputs.forEach(input=>input.addEventListener('change',showFields));
 const photoInputs=form.querySelectorAll('.signup-photo input');
 function syncPhotoLabel(input){
@@ -169,8 +181,11 @@ function options() {
 function signupPhoto(slot,label){
  return `<label class="signup-photo"><span class="signup-photo-control"><input name="photo_${slot}" type="file" required accept="image/jpeg,image/png,image/webp" aria-label="${label}" ${slot==='captain'?'':'disabled'}><span class="signup-photo-icon" aria-hidden="true">+</span><span data-photo-label>Añadir foto</span></span><small>Obligatoria</small></label>`;
 }
+function existingAthlete(slot){
+ return `<label class="existing-athlete" hidden><input type="checkbox" name="existing_${slot}" data-existing="${slot}"> ¿Ya estás registrado?</label>`;
+}
 function teamMember(slot,index){
- return `<fieldset class="signup-block"><legend>Integrante ${index}</legend><label>Nombre completo<input name="member_${slot}" maxlength="100" required disabled></label><label>Correo electrónico<input name="email_${slot}" type="email" maxlength="254" required disabled></label><label>Teléfono<input name="contact_${slot}" type="tel" inputmode="tel" maxlength="24" required disabled></label>${signupPhoto(slot,'Foto del integrante '+index)}</fieldset>`;
+ return `<fieldset class="signup-block"><legend>Integrante ${index}</legend>${existingAthlete(slot)}<label><span data-email="${slot}">Correo electrónico</span><input name="email_${slot}" type="email" maxlength="254" required disabled></label><div class="new-athlete" data-new="${slot}"><label>Nombre completo<input name="member_${slot}" maxlength="100" required disabled></label><label>Teléfono<input name="contact_${slot}" type="tel" inputmode="tel" maxlength="24" required disabled></label>${signupPhoto(slot,'Foto del integrante '+index)}</div></fieldset>`;
 }
 export function page(admin=false) {
  return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${admin?'<meta name="robots" content="noindex">':''}<meta name="description" content="Registro oficial de los retos de diciembre en Parabellum."><title>${admin?'Panel del coach':'Retos de diciembre'} | Parabellum</title><link rel="stylesheet" href="/theme.css">${admin?'<style>'+adminStyles+'</style>':''}</head><body>
@@ -190,12 +205,12 @@ ${admin?'':`<div class="hero"><div class="wrap hero-inner"><div class="hero-cont
 </div>
 <div class="specific signup-context" data-challenge="run" hidden><p class="fee wide">Carrera individual de 12 km a un ritmo de 7:00 min/km o más rápido.</p></div>
 <div class="specific signup-context" data-challenge="bike" hidden><label class="wide">Categoría<select name="category" required disabled><option value="">Selecciona una categoría</option><option>Masculina</option><option>Femenina</option></select></label></div>
-<fieldset class="signup-block"><legend id="principal-legend">Atleta</legend><label>Nombre completo<input name="captain" autocomplete="name" maxlength="100" required></label>${signupPhoto('captain','Foto del atleta o capitán')}</fieldset>
+<fieldset class="signup-block"><legend id="principal-legend">Atleta</legend>${existingAthlete('captain')}<div class="new-athlete" data-new="captain"><label>Nombre completo<input name="captain" autocomplete="name" maxlength="100" required></label>${signupPhoto('captain','Foto del atleta o capitán')}</div></fieldset>
 <div class="specific signup-members" data-challenge="team" hidden>
  ${teamMember('two',2)}
  ${teamMember('three',3)}
 </div>
-<fieldset class="signup-block"><legend id="contact-legend">Datos de contacto</legend><div class="fields"><label>Teléfono<input name="contact" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required></label><label>Correo electrónico<input name="email" type="email" autocomplete="email" maxlength="254" required></label></div></fieldset>
+<fieldset class="signup-block"><legend id="contact-legend">Datos de contacto</legend><div class="fields"><label data-new="captain">Teléfono<input name="contact" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required></label><label><span data-email="captain">Correo electrónico</span><input name="email" type="email" autocomplete="email" maxlength="254" required></label></div></fieldset>
 <div class="specific signup-deposit" data-challenge="team" hidden>
  <div class="wide"><strong>Depósito reembolsable</strong><p>$100 MXN por persona · $300 por tercia. El depósito se devuelve al completar el reto y cada integrante recibe sus calcetas.</p></div>
  <label class="agree wide"><input type="checkbox" name="deposit" required disabled> La tercia acepta las condiciones del depósito.</label>

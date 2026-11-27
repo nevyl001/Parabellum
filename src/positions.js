@@ -58,6 +58,27 @@ function winterProgress(days){
  }
  return history;
 }
+const challengeMessages={
+ winter:['La constancia también se entrena.','Once visitas, una sesión a la vez.','La siguiente sesión cuenta.','Once visitas. Cumpliste contigo.'],
+ run:['Tu ritmo. Tu recorrido.','Doce kilómetros para cerrar el año en movimiento.','Encuentra tu ritmo desde el primer kilómetro.','Doce kilómetros validados. Ese cierre es tuyo.'],
+ team:['El esfuerzo se reparte. La meta se comparte.','Tres atletas. Mil doscientos burpees.','Cuando uno marque el ritmo, los otros dos lo sostienen.','Mil doscientos burpees. La tercia llegó junta.'],
+ bike:['Sesenta segundos para marcar tu ritmo.','Una oportunidad para dejar tu marca en la Air Bike.','Cada pedalada cuenta hasta el último segundo.','Tu marca ya está en la tabla.']
+};
+function challengeIntro(){
+ const [headline,detail]=challengeMessages[challenge.value];
+ const panel=element('div','standing-intro');
+ panel.append(element('p','standing-intro-title',headline),element('p','standing-intro-detail',detail));
+ return panel;
+}
+function athleteMessage(row){
+ const event=challenge.value;
+ const [, , encouragement, recognition]=challengeMessages[event];
+ if(event==='winter'&&row.score>=11||event==='run'&&row.score===1||
+    event==='team'&&row.score===1200||event==='bike'&&Number.isFinite(row.score)){
+  return recognition;
+ }
+ return encouragement;
+}
 function section(rows,category){
  const section=element('section','standing-group');
  const heading=element('h2','',category);
@@ -80,6 +101,7 @@ function section(rows,category){
   if(!winter) header.append(element('strong','standing-result',row.result));
   content.append(header);
   if(winter) content.append(winterProgress(Array.isArray(row.visitDays)?row.visitDays:[]));
+  content.append(element('p','standing-encouragement',athleteMessage(row)));
   card.append(portrait(row),content);
   list.append(card);
  }
@@ -99,7 +121,7 @@ async function refresh(){
   if(snapshot!==lastView){
    const previous=rowPositions(standings);
    lastView=snapshot;
-   standings.replaceChildren(...(challenge.value==='bike'?
+   standings.replaceChildren(challengeIntro(),...(challenge.value==='bike'?
    ['Masculina','Femenina'].map(category=>section(rows.filter(row=>row.category===category),category)):
    [section(rows,challenge.selectedOptions[0].textContent)]));
    animateRows(standings,previous);
