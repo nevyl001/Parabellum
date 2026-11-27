@@ -1,14 +1,6 @@
-import {createHash, timingSafeEqual} from 'node:crypto';
-
+import {adminAuthorized,sameOrigin} from '../src/coach-session.js';
 import {database,listRegistrations,databaseIssue} from '../src/database.js';
 
-function adminAuthorized(request) {
- const secret=process.env.ADMIN_PASSWORD;
- const password=request.headers.get('Authorization')?.slice(7);
- if (!secret||secret.length>128||!password||password.length>128||!request.headers.get('Authorization').startsWith('Bearer ')) return false;
- const digest=value=>createHash('sha256').update(value).digest();
- return timingSafeEqual(digest(password),digest(secret));
-}
 function json(data,status=200) {
  return Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 }
@@ -86,7 +78,7 @@ export default {
   try {
    if(request.method==='POST') return await register(request);
    if(['GET','PATCH'].includes(request.method)&&!adminAuthorized(request)) return json({error:'Acceso restringido.'},401);
-   if(request.method==='PATCH') return await saveResult(request);
+   if(request.method==='PATCH') return sameOrigin(request)?await saveResult(request):json({error:'Solicitud no autorizada.'},403);
    if(request.method==='GET') {
     const photoId=new URL(request.url).searchParams.get('photos');
     if(photoId!==null){

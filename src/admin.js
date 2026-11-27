@@ -12,7 +12,7 @@ const editor=document.querySelector('#result-editor');
 const resultForm=editor.querySelector('form');
 const password=document.querySelector('#admin-password');
 const passwordToggle=document.querySelector('#coach-password-toggle');
-let credential='';
+let authGeneration=0;
 const unlock=document.querySelector('#unlock');
 const access=document.querySelector('#coach-access');
 const workspace=document.querySelector('#coach-workspace');
@@ -66,38 +66,46 @@ function render(){
  }));
  animateRows(table,previous);
 }
-function headers(){
- return {Authorization:'Bearer '+credential};
+function showAccess(message=''){
+ authGeneration++;
+ entries=[];
+ workspace.hidden=true;
+ access.hidden=false;
+ table.tBodies[0].replaceChildren();
+ table.hidden=true;
+ csv.hidden=true;
+ accessStatus.textContent=message;
+ listStatus.textContent='';
+ resultStatus.textContent='';
+ if(editor.open) editor.close();
+ editing=null;
 }
-async function load(){
+async function load({restore=false}={}){
  if(unlock.disabled) return;
- const activeCredential=credential;
+ const generation=authGeneration;
  unlock.disabled=true;
  const wasSignedIn=!workspace.hidden;
  const status=wasSignedIn?listStatus:accessStatus;
- status.textContent='Cargando inscripciones…';
+ status.textContent=restore?'Comprobando sesión…':'Cargando inscripciones…';
  try{
-  const response=await fetch('/api/registrations',{headers:headers()});
-  if(response.status===401) throw Error('Verifica la clave de administración.');
-  if(!response.ok){const data=await response.json();throw Error('No se pudo cargar la lista.'+(data.code?' Referencia: '+data.code:''));}
+  const response=await fetch('/api/registrations');
+  if(generation!==authGeneration) return;
+  if(response.status===401){
+   showAccess(restore?'':'Tu sesión terminó. Ingresa la clave del coach.');
+   return;
+  }
   const data=await response.json();
-  if(credential!==activeCredential) return;
+  if(!response.ok) throw Error('No se pudo cargar la lista.'+(data.code?' Referencia: '+data.code:''));
+  if(generation!==authGeneration) return;
   entries=data;
   password.value='';
   accessStatus.textContent='';
   access.hidden=true;
   workspace.hidden=false;
   render();
-  if(!wasSignedIn) document.querySelector('#coach-workspace-title').focus();
+  if(!wasSignedIn&&!restore) document.querySelector('#coach-workspace-title').focus();
  }catch(error){
-  if(credential!==activeCredential) return;
-  credential='';
-  entries=[];
-  workspace.hidden=true;
-  access.hidden=false;
-  table.hidden=true;
-  csv.hidden=true;
-  accessStatus.textContent=error.message;
+  if(generation===authGeneration) status.textContent=error.message;
  }finally{unlock.disabled=false;}
 }
 function openResult(row){
@@ -131,7 +139,8 @@ async function loadPhotos(row){
  const container=document.querySelector('#athlete-photos');
  container.textContent='Cargando fotos…';
  try{
-  const response=await fetch('/api/registrations?photos='+encodeURIComponent(row.id),{headers:headers()});
+  const response=await fetch('/api/registrations?photos='+encodeURIComponent(row.id));
+  if(response.status===401&&editing===row){showAccess('Tu sesión terminó. Ingresa la clave del coach.');return;}
   if(!response.ok) throw Error();
   const photos=await response.json();
   if(editing!==row||!editor.open) return;
@@ -169,7 +178,8 @@ async function saveResult(clear){
  for(const action of [button,clearButton,confirmButton,cancel]) action.disabled=true;
  status.textContent=clear?'Borrando resultado…':'Guardando…';
  try{
-  const response=await fetch('/api/registrations',{method:'PATCH',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify(result)});
+  const response=await fetch('/api/registrations',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(result)});
+  if(response.status===401){showAccess('Tu sesión terminó. Ingresa la clave del coach.');return;}
   const data=await response.json();
   if(!response.ok) throw Error(data.error);
   const row=entries.find(entry=>entry.id===id);
@@ -190,30 +200,42 @@ editor.querySelector('[data-confirm-clear]').addEventListener('click',()=>saveRe
 editor.querySelector('[data-keep]').addEventListener('click',()=>{confirmClear.hidden=true;clearButton.focus();});
 editor.querySelector('[data-cancel]').addEventListener('click',()=>editor.close());
 editor.addEventListener('cancel',event=>{if(saving) event.preventDefault();});
-document.querySelector('#coach-logout').addEventListener('click',()=>{
- credential='';
- entries=[];
- workspace.hidden=true;
- access.hidden=false;
- accessStatus.textContent='';
- render();
- listStatus.textContent='';
- resultStatus.textContent='';
- password.focus();
+const logout=document.querySelector('#coach-logout');
+logout.addEventListener('click',async()=>{
+ logout.disabled=true;
+ try{
+  const response=await fetch('/api/coach-session',{method:'DELETE'});
+  if(!response.ok) throw Error();
+  showAccess();
+  password.focus();
+ }catch{listStatus.textContent='No se pudo cerrar sesión. Intenta nuevamente.';}
+ finally{logout.disabled=false;}
 });
-document.querySelector('#coach-refresh').addEventListener('click',load);
+document.querySelector('#coach-refresh').addEventListener('click',()=>load());
 filter.addEventListener('change',render);
 function showPassword(show){
  password.type=show?'text':'password';
  passwordToggle.textContent=show?'Ocultar contraseña':'Mostrar contraseña';
 }
 passwordToggle.addEventListener('click',()=>showPassword(password.type==='password'));
-login.addEventListener('submit',event=>{
+login.addEventListener('submit',async event=>{
  event.preventDefault();
+ if(unlock.disabled) return;
  showPassword(false);
- credential=password.value;
+ unlock.disabled=true;
+ accessStatus.textContent='Iniciando sesión…';
+ try{
+  const response=await fetch('/api/coach-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:password.value})});
+  if(!response.ok) throw Error((await response.json()).error);
+  authGeneration++;
+  password.value='';
+ }catch(error){
+  accessStatus.textContent=error.message;
+  return;
+ }finally{unlock.disabled=false;}
  load();
 });
+load({restore:true});
 csv.addEventListener('click',()=>{
  const lines=[['Lugar','Reto','Atleta o capitán','Categoría','Resultado','Folio','Teléfono','Correo','Tercia e integrantes'],...ranked(entries,filter.value).map(rowValues)];
  const quote=value=>'"'+(/^[=+@-]/.test(value)?"'":"")+value.replaceAll('"','""')+'"';
