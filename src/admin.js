@@ -44,6 +44,7 @@ function render(){
  table.tBodies[0].replaceChildren(...filtered.map(entry=>{
   const tr=document.createElement('tr');
   tr.dataset.entry=entry.row.id;
+  tr.setAttribute('role','row');
   const {row,place}=entry;
   const athlete=tr.insertCell();
   const name=document.createElement('strong');
@@ -60,6 +61,7 @@ function render(){
   button.setAttribute('aria-label',button.textContent+' resultado de '+name.textContent);
   button.addEventListener('click',()=>openResult(entry.row));
   tr.insertCell().append(button);
+  for(const cell of tr.cells) cell.setAttribute('role','cell');
   return tr;
  }));
  animateRows(table,previous);

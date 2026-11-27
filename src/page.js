@@ -47,12 +47,34 @@ const adminStyles=`
 #athlete-details{color:var(--muted);margin:0;overflow-wrap:anywhere}
 #clear-confirm{border:1px solid #89424c;background:#331b21;padding:12px;border-radius:6px}
 #clear-confirm p{margin:0 0 10px}.danger{color:#ffb3b9;border-color:#89424c}
-@media(max-width:510px){
- .coach-list :is(th,td){padding:7px 5px;font-size:.78rem}
- .coach-list :is(th,td):nth-child(2){width:42px}
- .coach-list :is(th,td):nth-child(3){width:25%}
- .coach-list :is(th,td):last-child{width:68px}
- .coach-list button{font-size:.72rem;padding:4px}
+@media(max-width:620px){
+ #inscritos{padding-block:16px 28px}
+ .coach-hero{padding:17px;margin-bottom:12px;border-radius:13px}
+ .coach-hero h1{font-size:clamp(2.05rem,8.7vw,3.1rem);margin-block:7px 0}
+ .coach-hero p{display:none}
+ .coach-panel{padding:13px;border-radius:13px}
+ .coach-heading{margin-bottom:13px}
+ .coach-heading h2{font-size:1.9rem}
+ .coach-heading button{white-space:nowrap;padding-inline:9px}
+ #coach-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+ #coach-toolbar label{grid-column:1/-1;min-width:0}
+ #coach-toolbar button{white-space:nowrap;padding-inline:6px;font-size:.82rem}
+ #coach-toolbar #coach-refresh:only-of-type{grid-column:1/-1}
+ .coach-panel #list-status,.coach-panel #result-status{font-size:.875rem;margin:9px 0}
+ .coach-list,.coach-list tbody{display:block;background:none;border:0}
+ .coach-list thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .coach-list tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"athlete place" "result action";gap:8px;align-items:center;padding:11px;margin-top:8px;background:#19181d;border:1px solid var(--line);border-radius:9px}
+ .coach-list tr :is(th,td):nth-child(n){width:auto;min-width:0;padding:0;border:0;text-align:left}
+ .coach-list td:nth-child(1){grid-area:athlete}
+ .coach-list tr td:nth-child(2){grid-area:place;padding:3px 8px;text-align:center;background:#302129;border-radius:4px;font-weight:800}
+ .coach-list td:nth-child(3){grid-area:result;color:var(--muted)}
+ .coach-list td:nth-child(4){grid-area:action}
+ .coach-list button{white-space:nowrap;padding-inline:11px}
+ .coach-list strong{font-size:.95rem}.coach-list small{font-size:.79rem;margin-top:2px}
+ .coach-password-field button{padding-inline:10px}
+ #result-editor{max-height:calc(100dvh - 24px);overflow:auto;padding:16px}
+ #result-editor h2{font-size:2rem;margin-bottom:0;overflow-wrap:anywhere}
+ #result-editor .dialog-actions button{flex:1}
 }
 
 dialog{width:min(530px,calc(100% - 30px));border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--white);padding:22px}dialog::backdrop{background:#000a}
@@ -145,7 +167,7 @@ ${admin?'':`<div class="hero"><div class="wrap hero-inner"><div class="hero-cont
 <div class="specific" data-challenge="team" hidden><label class="wide">Nombre de la tercia<input name="team" maxlength="100" required disabled></label><label>Nombre completo del integrante 2<input name="member_two" maxlength="100" required disabled></label><label>Nombre completo del integrante 3<input name="member_three" maxlength="100" required disabled></label><label>Foto del integrante 2 (opcional)<input name="photo_two" type="file" accept="image/jpeg,image/png,image/webp" disabled></label><label>Foto del integrante 3 (opcional)<input name="photo_three" type="file" accept="image/jpeg,image/png,image/webp" disabled></label><p class="fee wide">$100 MXN por persona ($300 por tercia). El depósito se devuelve al completar el reto y cada integrante recibe sus calcetas.</p><label class="agree wide"><input type="checkbox" name="deposit" required disabled> La tercia acepta las condiciones del depósito.</label></div>
 <div class="specific" data-challenge="bike" hidden><label class="wide">Categoría<select name="category" required disabled><option value="">Selecciona una categoría</option><option>Masculina</option><option>Femenina</option></select></label></div>
 <p class="photo-note">Si adjuntas una foto, se mostrará junto al nombre en Posiciones.</p><div><button class="primary" type="submit">Guardar inscripción</button></div><p id="message" role="status" aria-live="polite"></p></form></div></section>`}
-${admin?`<div class="wrap" id="inscritos"><div class="coach-hero"><div><div class="eyebrow">Retos de diciembre 2026</div><h1>Panel del coach</h1><p>Consulta a tus atletas y captura los resultados de cada reto.</p></div></div><div class="coach-panel coach-access" id="coach-access"><form class="coach-login" id="coach-login"><div class="coach-credential"><label for="admin-password">Clave del coach</label><div class="coach-password-field"><input id="admin-password" type="password" autocomplete="current-password" maxlength="128" aria-describedby="coach-password-hint" required><button class="secondary" type="button" id="coach-password-toggle" aria-controls="admin-password">Mostrar contraseña</button><button type="submit" class="primary" id="unlock">Entrar al panel</button></div><p class="coach-password-hint" id="coach-password-hint">Usa la clave configurada para el coach.</p></div></form><p id="coach-access-status" role="status"></p></div><section class="coach-panel" id="coach-workspace" aria-labelledby="coach-workspace-title" hidden><div class="coach-heading"><h2 id="coach-workspace-title" tabindex="-1">Resultados</h2><button type="button" class="secondary" id="coach-logout">Cerrar sesión</button></div><div class="list-controls" id="coach-toolbar"><label>Filtrar por reto<select id="filter"><option value="">Todos los retos</option>${options()}</select></label><button type="button" class="secondary" id="csv" hidden>Descargar CSV</button><button type="button" class="secondary" id="coach-refresh">Actualizar</button></div><p id="list-status" role="status"></p><p id="result-status" role="status"></p><table class="coach-list" hidden><thead><tr><th scope="col">Atleta o tercia</th><th scope="col">Lugar</th><th scope="col">Resultado</th><th scope="col">Acción</th></tr></thead><tbody></tbody></table></section><dialog id="result-editor" aria-labelledby="result-title"><form><h2 id="result-title">Capturar resultado</h2><p id="athlete-details"></p><div id="result-fields"></div><div id="athlete-photos"></div><div class="dialog-actions"><button class="primary" type="submit">Guardar resultado</button><button class="secondary" type="button" data-cancel>Cancelar</button><button class="secondary danger" type="button" data-clear>Borrar resultado</button></div><div id="clear-confirm" hidden><p>¿Borrar el resultado de este reto? La inscripción se conserva.</p><div class="dialog-actions"><button class="secondary danger" type="button" data-confirm-clear>Sí, borrar resultado</button><button class="secondary" type="button" data-keep>Conservar</button></div></div><p role="status"></p></form></dialog></div>`:''}</main>
+${admin?`<div class="wrap" id="inscritos"><div class="coach-hero"><div><div class="eyebrow">Retos de diciembre 2026</div><h1>Panel del coach</h1><p>Consulta a tus atletas y captura los resultados de cada reto.</p></div></div><div class="coach-panel coach-access" id="coach-access"><form class="coach-login" id="coach-login"><div class="coach-credential"><label for="admin-password">Clave del coach</label><div class="coach-password-field"><input id="admin-password" type="password" autocomplete="current-password" maxlength="128" aria-describedby="coach-password-hint" required><button class="secondary" type="button" id="coach-password-toggle" aria-controls="admin-password">Mostrar contraseña</button><button type="submit" class="primary" id="unlock">Entrar al panel</button></div><p class="coach-password-hint" id="coach-password-hint">Usa la clave configurada para el coach.</p></div></form><p id="coach-access-status" role="status"></p></div><section class="coach-panel" id="coach-workspace" aria-labelledby="coach-workspace-title" hidden><div class="coach-heading"><h2 id="coach-workspace-title" tabindex="-1">Resultados</h2><button type="button" class="secondary" id="coach-logout">Cerrar sesión</button></div><div class="list-controls" id="coach-toolbar"><label>Filtrar por reto<select id="filter"><option value="">Todos los retos</option>${options()}</select></label><button type="button" class="secondary" id="csv" hidden>Descargar CSV</button><button type="button" class="secondary" id="coach-refresh">Actualizar</button></div><p id="list-status" role="status"></p><p id="result-status" role="status"></p><table class="coach-list" role="table" aria-label="Resultados por atleta o tercia" hidden><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Atleta o tercia</th><th role="columnheader" scope="col">Lugar</th><th role="columnheader" scope="col">Resultado</th><th role="columnheader" scope="col">Acción</th></tr></thead><tbody role="rowgroup"></tbody></table></section><dialog id="result-editor" aria-labelledby="result-title"><form><h2 id="result-title">Capturar resultado</h2><p id="athlete-details"></p><div id="result-fields"></div><div id="athlete-photos"></div><div class="dialog-actions"><button class="primary" type="submit">Guardar resultado</button><button class="secondary" type="button" data-cancel>Cancelar</button><button class="secondary danger" type="button" data-clear>Borrar resultado</button></div><div id="clear-confirm" hidden><p>¿Borrar el resultado de este reto? La inscripción se conserva.</p><div class="dialog-actions"><button class="secondary danger" type="button" data-confirm-clear>Sí, borrar resultado</button><button class="secondary" type="button" data-keep>Conservar</button></div></div><p role="status"></p></form></dialog></div>`:''}</main>
 <footer><div class="wrap">Parabellum · Retos de diciembre 2026</div></footer><script>${admin?adminScript:browser}</script></body></html>`;
 }
 

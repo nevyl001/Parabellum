@@ -129,3 +129,45 @@ input:focus,select:focus{border-color:var(--accent);transition:border-color .22s
  }
 }
 @keyframes section-reveal{from{opacity:.68;translate:0 10px}to{opacity:1;translate:0 0}}
+
+@media(max-width:620px){
+ .wrap{width:calc(100% - 32px)}
+ nav{min-height:64px;gap:8px}
+ .brand-logo{width:90px;height:56px}
+ .nav-links{gap:10px}
+ .navlink{display:inline-flex;align-items:center;min-height:44px;font-size:.85rem}
+ .hero-inner{gap:20px;padding-block:32px 25px}
+ .hero h1{font-size:clamp(3.45rem,16.8vw,5.5rem);margin:17px 0 14px}
+ .hero p{margin-bottom:16px}
+ .hero-actions{gap:8px}
+ .hero-actions :is(.primary,.secondary){flex:1;padding-inline:9px;white-space:nowrap;font-size:.88rem}
+ .hero-message{padding-block:3px;padding-left:11px}
+ .hero-message p{font-size:clamp(1.75rem,7vw,2.6rem);margin:0 0 3px}
+ .hero-message p br{display:none}
+ .hero-message span{font-size:.84rem}
+ main section{padding-block:27px}
+ h2{margin-bottom:14px}
+ .card{padding:15px;border-radius:11px}
+ .card h3{margin-top:13px}
+ .card-top{padding-bottom:9px}
+ .card p{margin-block:8px 12px}
+ .prize{padding-block:10px}
+ .registration .form-layout{gap:12px}
+ .form-layout aside p{margin:0}
+ .form-layout>form{padding:13px}
+ .fields,.specific{grid-template-columns:1fr}
+ input,select{font-size:16px}
+ .registration button[type=submit]{width:100%}
+ .standings{padding-block:22px}
+ .standings h1{font-size:clamp(3rem,13.8vw,4.8rem);margin-bottom:12px}
+ .standings label{max-width:none}
+ .standings table{border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:10px}
+ .standings :is(th,td):nth-child(2){width:clamp(94px,36%,130px)}
+ .standings th,.standings td{padding:7px 5px}
+ .standings tr:last-child td{border-bottom:0}
+ footer{padding-block:15px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .coach-panel:not([hidden]),.standings section{animation:panel-in .36s cubic-bezier(.2,.75,.25,1) both}
+ @keyframes panel-in{from{opacity:.68;translate:0 6px}to{opacity:1;translate:0 0}}
+}
