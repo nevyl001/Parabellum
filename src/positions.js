@@ -6,6 +6,7 @@ const standings=document.querySelector('#standing-tables');
 const status=document.querySelector('#standing-status');
 let pending;
 let lastView='';
+const sync=typeof BroadcastChannel==='function'?new BroadcastChannel('parabellum-resultados'):null;
 function portrait(row){
  const team=challenge.value==='team';
  const card=document.createElement('div');
@@ -80,7 +81,7 @@ async function refresh(){
   status.textContent='';
  }catch(error){
   if(!current.signal.aborted) status.textContent=error.message;
- }
+ }finally{if(pending===current) pending=null;}
 }
 challenge.addEventListener('change',()=>{
  lastView='';
@@ -89,6 +90,7 @@ challenge.addEventListener('change',()=>{
  refresh();
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) refresh();});
-setInterval(()=>{if(!document.hidden) refresh();},15000);
+sync?.addEventListener('message',event=>{if(event.data===challenge.value) refresh();});
+setInterval(()=>{if(!document.hidden&&(!pending||pending.signal.aborted)) refresh();},3000);
 refresh();
 `;

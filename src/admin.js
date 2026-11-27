@@ -15,6 +15,11 @@ const passwordToggle=document.querySelector('#coach-password-toggle');
 let credential='';
 const unlock=document.querySelector('#unlock');
 const toolbar=document.querySelector('#coach-toolbar');
+const login=document.querySelector('#coach-login');
+const clearButton=editor.querySelector('[data-clear]');
+const confirmClear=editor.querySelector('#clear-confirm');
+const sync=typeof BroadcastChannel==='function'?new BroadcastChannel('parabellum-resultados'):null;
+let saving=false;
 let entries=[];
 let editing;
 
@@ -23,20 +28,34 @@ function rowValues({row,place}){
  const members=row.team?[row.team,row.member_two,row.member_three].join(' / '):'';
  return [String(place),labels[row.challenge],row.captain,row.category||'',progress(row),row.id,row.contact,row.email||'',members];
 }
+function hasResult(row){
+ if(row.challenge==='winter') return row.visits.length>0;
+ if(row.challenge==='bike') return row.calories!==null;
+ return row.burpees!==null||row.runners>0;
+}
 function render(){
  const previous=rowPositions(table);
  const filtered=ranked(entries,filter.value);
  table.hidden=!filtered.length;
  csv.hidden=!filtered.length;
- listStatus.textContent=filtered.length?filtered.length+' inscripciones':'Todavía no hay inscripciones para esta selección.';
+ listStatus.textContent=filtered.length?filtered.length+(filtered.length===1?' inscripción':' inscripciones'):'Todavía no hay inscripciones para esta selección.';
  table.tBodies[0].replaceChildren(...filtered.map(entry=>{
   const tr=document.createElement('tr');
   tr.dataset.entry=entry.row.id;
-  rowValues(entry).forEach(value=>tr.insertCell().textContent=value);
+  const {row,place}=entry;
+  const athlete=tr.insertCell();
+  const name=document.createElement('strong');
+  name.textContent=row.team||row.captain;
+  const meta=document.createElement('small');
+  meta.textContent=[labels[row.challenge],row.category].filter(Boolean).join(' · ');
+  athlete.append(name,meta);
+  tr.insertCell().textContent=place==='—'?'—':'#'+place;
+  tr.insertCell().textContent=progress(row);
   const button=document.createElement('button');
   button.type='button';
   button.className='secondary';
-  button.textContent=entry.row.result_revision>0?'Editar resultado':'Capturar resultado';
+  button.textContent=hasResult(row)?'Editar':'Capturar';
+  button.setAttribute('aria-label',button.textContent+' resultado de '+name.textContent);
   button.addEventListener('click',()=>openResult(entry.row));
   tr.insertCell().append(button);
   return tr;
@@ -47,20 +66,27 @@ function headers(){
  return {Authorization:'Bearer '+credential};
 }
 async function load(){
+ if(unlock.disabled) return;
+ const activeCredential=credential;
  unlock.disabled=true;
  listStatus.textContent='Cargando inscripciones…';
  try{
   const response=await fetch('/api/registrations',{headers:headers()});
   if(response.status===401) throw Error('Verifica la clave de administración.');
   if(!response.ok){const data=await response.json();throw Error('No se pudo cargar la lista.'+(data.code?' Referencia: '+data.code:''));}
-  entries=await response.json();
+  const data=await response.json();
+  if(credential!==activeCredential) return;
+  entries=data;
   password.value='';
+  login.hidden=true;
   toolbar.hidden=false;
   render();
  }catch(error){
+  if(credential!==activeCredential) return;
   credential='';
   entries=[];
   toolbar.hidden=true;
+  login.hidden=false;
   table.hidden=true;
   csv.hidden=true;
   listStatus.textContent=error.message;
@@ -68,7 +94,12 @@ async function load(){
 }
 function openResult(row){
  editing=row;
- editor.querySelector('h2').textContent=(row.result_revision>0?'Editar · ':'Capturar · ')+(row.team||row.captain);
+ const recorded=hasResult(row);
+ editor.querySelector('h2').textContent=(recorded?'Editar · ':'Capturar · ')+(row.team||row.captain);
+ clearButton.hidden=!recorded;
+ confirmClear.hidden=true;
+ const details=editor.querySelector('#athlete-details');
+ details.textContent=[row.id,row.team&&[row.captain,row.member_two,row.member_three].join(' / '),row.contact,row.email].filter(Boolean).join(' · ');
  const fields=editor.querySelector('#result-fields');
  if(row.challenge==='winter'){
   fields.innerHTML='<fieldset><legend>Visitas en Parabellum · diciembre</legend><div class="visit-grid">'+Array.from({length:18},(_,i)=>{
@@ -113,19 +144,22 @@ async function loadPhotos(row){
   if(editing===row&&editor.open) container.textContent='No se pudieron cargar las fotos.';
  }
 }
-resultForm.addEventListener('submit',async event=>{
- event.preventDefault();
+async function saveResult(clear){
+ if(saving) return;
  const button=resultForm.querySelector('[type=submit]');
+ const cancel=editor.querySelector('[data-cancel]');
+ const confirmButton=editor.querySelector('[data-confirm-clear]');
  const status=editor.querySelector('[role=status]');
  const formData=new FormData(resultForm);
  const number=name=>formData.get(name)===''?null:Number(formData.get(name));
  const {id,challenge,result_revision:revision}=editing;
  const result={id,challenge,revision};
- if(challenge==='winter') result.visits=formData.getAll('visits');
- if(challenge==='bike') result.calories=number('calories');
- if(challenge==='team') Object.assign(result,{burpees:number('burpees'),runners:number('runners')});
- button.disabled=true;
- status.textContent='Guardando…';
+ if(challenge==='winter') result.visits=clear?[]:formData.getAll('visits');
+ if(challenge==='bike') result.calories=clear?null:number('calories');
+ if(challenge==='team') Object.assign(result,{burpees:clear?null:number('burpees'),runners:clear?0:number('runners')});
+ saving=true;
+ for(const action of [button,clearButton,confirmButton,cancel]) action.disabled=true;
+ status.textContent=clear?'Borrando resultado…':'Guardando…';
  try{
   const response=await fetch('/api/registrations',{method:'PATCH',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify(result)});
   const data=await response.json();
@@ -133,12 +167,32 @@ resultForm.addEventListener('submit',async event=>{
   const row=entries.find(entry=>entry.id===id);
   if(row) Object.assign(row,data);
   render();
+  sync?.postMessage(challenge);
   editor.close();
-  resultStatus.textContent=revision>0?'Resultado corregido. Clasificación actualizada.':'Resultado guardado. Clasificación actualizada.';
+  resultStatus.textContent=clear?'Resultado borrado. Clasificación actualizada.':'Resultado guardado. Clasificación actualizada.';
  }catch(error){status.textContent=error.message;}
- finally{button.disabled=false;}
-});
+ finally{
+  saving=false;
+  for(const action of [button,clearButton,confirmButton,cancel]) action.disabled=false;
+ }
+}
+resultForm.addEventListener('submit',event=>{event.preventDefault();saveResult(false);});
+clearButton.addEventListener('click',()=>{confirmClear.hidden=false;editor.querySelector('[data-confirm-clear]').focus();});
+editor.querySelector('[data-confirm-clear]').addEventListener('click',()=>saveResult(true));
+editor.querySelector('[data-keep]').addEventListener('click',()=>{confirmClear.hidden=true;clearButton.focus();});
 editor.querySelector('[data-cancel]').addEventListener('click',()=>editor.close());
+editor.addEventListener('cancel',event=>{if(saving) event.preventDefault();});
+document.querySelector('#coach-logout').addEventListener('click',()=>{
+ credential='';
+ entries=[];
+ toolbar.hidden=true;
+ login.hidden=false;
+ render();
+ listStatus.textContent='';
+ resultStatus.textContent='';
+ password.focus();
+});
+document.querySelector('#coach-refresh').addEventListener('click',load);
 filter.addEventListener('change',render);
 function showPassword(show){
  password.type=show?'text':'password';

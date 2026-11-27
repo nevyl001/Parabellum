@@ -36,7 +36,7 @@ Si ya habías instalado el esquema inicial, ejecuta solamente `supabase/002_resu
 
 ## Páginas del evento
 
-Comparte `/posiciones` para consultar cada reto. La tabla se actualiza cada 15 segundos mientras está visible. En `/coach` se usa la misma clave que en `/admin` y se capturan resultados por folio. Los teléfonos y los nombres de los integrantes de las tercias se consultan desde el panel autenticado.
+Comparte `/posiciones` para consultar cada reto. La tabla se actualiza cada 3 segundos mientras está visible. En `/coach` se usa la misma clave que en `/admin` y se capturan resultados por folio. Los teléfonos y los nombres de los integrantes de las tercias se consultan desde el panel autenticado.
 
 ## Contacto y fotos
 
