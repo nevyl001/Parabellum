@@ -12,7 +12,7 @@ export function ranked(entries, challenge){
  }
  const ordered=[];
  for(const rows of [...groups.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([,rows])=>rows)){
-  rows.sort((a,b)=>(score(b)??-1)-(score(a)??-1)||(a.team||a.captain).localeCompare(b.team||b.captain,'es-MX')||a.id.localeCompare(b.id));
+  rows.sort((a,b)=>(score(b)??-1)-(score(a)??-1)||(a.team||a.captain||a.name).localeCompare(b.team||b.captain||b.name,'es-MX')||a.id.localeCompare(b.id));
   let position=0;
   rows.forEach((row,index)=>{
    if(!index||score(row)!==score(rows[index-1])) position=index+1;

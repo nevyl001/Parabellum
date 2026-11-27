@@ -7,32 +7,6 @@ const status=document.querySelector('#standing-status');
 let pending;
 let lastView='';
 const sync=typeof BroadcastChannel==='function'?new BroadcastChannel('parabellum-resultados'):null;
-function portrait(row){
- const team=challenge.value==='team';
- const card=document.createElement('div');
- card.className='standing-portrait'+(team?' standing-portrait-team':'');
- const photos=document.createElement('div');
- photos.className='standing-photos';
- const initials=document.createElement('span');
- initials.className='standing-initials';
- initials.textContent=row.name.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase();
- initials.setAttribute('aria-hidden','true');
- for(const slot of team?['captain','two','three']:['captain']){
-  const img=document.createElement('img');
-  img.alt='';
-  img.loading='lazy';
-  img.decoding='async';
-  img.addEventListener('error',()=>img.remove());
-  img.addEventListener('load',()=>img.classList.add('is-loaded'));
-  img.src='/api/positions?photo='+encodeURIComponent(row.id)+'&slot='+slot;
-  photos.append(img);
- }
- const name=document.createElement('span');
- name.className='standing-name';
- name.textContent=row.name;
- card.append(initials,photos,name);
- return card;
-}
 
 function section(rows,category){
  const section=document.createElement('section');
@@ -49,7 +23,7 @@ function section(rows,category){
   place.className='standing-place'+(row.place===1?' standing-leader':'');
   place.textContent=typeof row.place==='number'?'#'+row.place:'—';
   tr.insertCell().append(place);
-  tr.insertCell().append(portrait(row));
+  tr.insertCell().textContent=row.name;
   tr.insertCell().textContent=row.result;
  }
  if(!rows.length){

@@ -41,3 +41,7 @@ Comparte `/posiciones` para consultar cada reto. La tabla se actualiza cada 3 se
 ## Contacto y fotos
 
 Ejecuta `supabase/003_contacto_fotos.sql` antes de desplegar el código. Los registros nuevos requieren teléfono y correo de contacto. Las fotos son opcionales y se consultan en el panel del coach. La migración conserva las inscripciones anteriores.
+
+## Privacidad
+
+La clasificación pública muestra alias, categoría, lugar y resultado. Los nombres, fotos, folios, teléfonos y correos se consultan con una sesión de coach. La clave del coach y la clave secreta de Supabase deben configurarse exclusivamente en Vercel.
