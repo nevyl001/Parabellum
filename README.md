@@ -44,4 +44,4 @@ Ejecuta `supabase/003_contacto_fotos.sql` antes de desplegar el código. Los reg
 
 ## Privacidad
 
-La clasificación pública muestra alias, fotos del reto, categoría, lugar y resultado. Los nombres completos, folios, teléfonos y correos se consultan con una sesión de coach. La clave del coach y la clave secreta de Supabase deben configurarse exclusivamente en Vercel.
+La clasificación pública muestra el primer nombre y la inicial del último apellido del atleta, o el nombre de la tercia, junto con las fotos del reto, categoría, lugar y resultado. Los nombres completos, folios, teléfonos y correos se consultan con una sesión de coach. La clave del coach y la clave secreta de Supabase deben configurarse exclusivamente en Vercel.

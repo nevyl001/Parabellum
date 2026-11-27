@@ -4,7 +4,10 @@ import {ranked,progress} from '../src/ranking.js';
 
 function publicAlias(row,key){
  const code=createHmac('sha256',key).update('parabellum-posiciones:'+row.id).digest('hex').slice(0,10).toUpperCase();
- return {id:code,name:(row.challenge==='team'?'Tercia ':'Atleta ')+code};
+ if(row.challenge==='team') return {id:code,name:row.team||'Tercia'};
+ const [first,...rest]=(row.captain||'').trim().split(/\s+/u);
+ const last=rest.at(-1);
+ return {id:code,name:first?(last?first+' '+Array.from(last)[0]+'.':first):'Atleta'};
 }
 
 function photoKey(secret){
@@ -50,9 +53,10 @@ export default {
   if(!['winter','team','bike'].includes(challenge)) return json({error:'Selecciona un reto.'},400);
   try{
    const imagesKey=key?photoKey(key):null;
-   const rows=await listRegistrations('id,challenge,category,visits,calories,burpees,runners',{challenge:'eq.'+challenge});
+   const rows=await listRegistrations('id,challenge,captain,team,category,visits,calories,burpees,runners',{challenge:'eq.'+challenge});
    const anonymous=rows.map(row=>{
-    const entry={...row,...publicAlias(row,key),photo:photoToken(row.id,imagesKey)};
+    const {captain,team,...fields}=row;
+    const entry={...fields,...publicAlias(row,key),photo:photoToken(row.id,imagesKey)};
     if(challenge==='winter') entry.visits=[...new Set(row.visits.filter(day=>/^2026-12-(0[7-9]|1[0-9]|2[0-4])$/.test(day)))].sort();
     return entry;
    });
