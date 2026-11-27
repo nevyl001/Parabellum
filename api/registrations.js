@@ -5,7 +5,7 @@ import {database,listRegistrations,databaseIssue} from '../src/database.js';
 function adminAuthorized(request) {
  const secret=process.env.ADMIN_PASSWORD;
  const password=request.headers.get('Authorization')?.slice(7);
- if (!secret||secret.length<24||secret.length>128||!password||password.length<24||password.length>128||!request.headers.get('Authorization').startsWith('Bearer ')) return false;
+ if (!secret||secret.length>128||!password||password.length>128||!request.headers.get('Authorization').startsWith('Bearer ')) return false;
  const digest=value=>createHash('sha256').update(value).digest();
  return timingSafeEqual(digest(password),digest(secret));
 }

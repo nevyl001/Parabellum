@@ -18,7 +18,7 @@ En Vercel, entra a **Add New → Project**, selecciona el repositorio y deja **F
 | --- | --- |
 | `SUPABASE_URL` | URL del proyecto de Supabase |
 | `SUPABASE_SECRET_KEY` | Clave secreta de Supabase |
-| `ADMIN_PASSWORD` | Clave de administración de 24 a 128 caracteres |
+| `ADMIN_PASSWORD` | Clave de administración de hasta 128 caracteres |
 
 Genera la clave del panel con tu gestor de contraseñas o con `openssl rand -hex 24`. Configura las variables en Vercel y cuida que sus valores se queden fuera del repositorio.
 
